@@ -96,6 +96,29 @@ describe('TradingView strategy export readers (M3-03)', () => {
     expect(summary.get('closedTrades')?.value).toBe(1);
   });
 
+  it('reads TradingView\'s newer export layout (Size (qty), Net PnL, Total winners, Expectancy)', () => {
+    const trades = `Trade number,Type,Date and time,Signal,Price USD,Size (qty),Size (value),Net PnL USD,Return %
+1,Exit short,2026-01-01 15:00,Long,96957.37,1,96738.15,-219.22,-0.23
+1,Entry short,2026-01-01 05:00,Short,96738.15,1,96738.15,-219.22,-0.23
+2,Exit long,Open,Open,\u2014,1,59618.67,407.53,0.68
+2,Entry long,2026-01-01 15:00,Long,59618.67,1,59618.67,407.53,0.68
+`;
+    expect(readTradesExport('t.csv', trades)).toEqual([
+      { side: 'short', entryTime: T0 + 5 * H, entryPrice: 96738.15, exitTime: T0 + 15 * H, exitPrice: 96957.37, quantity: 1, profit: -219.22, profitText: '-219.22' },
+      { side: 'long', entryTime: T0 + 15 * H, entryPrice: 59618.67, quantity: 1, profit: 407.53, profitText: '407.53' },
+    ]);
+    const summary = readSummaryExport('s.csv', `Metric,All USD,All %,Long USD,Long %
+Net profit,3188.92,0.32,-16965.28,-1.7
+Total trades,1959,,979,
+Total winners,484,,256,
+Total losers,1475,,723,
+Percent profitable,,24.71,,26.15
+Expectancy,1.63,0,-17.33,-0.01
+Profit factor,1.005,,0.945,
+`);
+    expect([...summary].map(([k, v]) => [k, v.value])).toEqual([['netProfit', 3188.92], ['closedTrades', 1959], ['winningTrades', 484], ['losingTrades', 1475], ['winRate', 24.71], ['averageTrade', 1.63], ['profitFactor', 1.005]]);
+  });
+
   it('names a missing column instead of misreading', () => {
     expect(() => readChartExport('c.csv', 'time,open,high,low,SMA\n1,1,1,1,1')).toThrow(StrategyExportError);
     expect(() => readTradesExport('t.csv', 'Trade #,Type,Date/Time,Price USD\n1,Entry long,2026-01-01 00:00,1')).toThrow(/no quantity column/);
