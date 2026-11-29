@@ -47,10 +47,10 @@ Updated by Claude at the start and end of each task (`/start-task`, `/handoff`) 
 | M2-16 | Deploy the stack to the staging account | blocked | #114 |  |
 | M3-01 | IndicatorDefinition interface | done | #31 | #85 |
 | M3-02 | Settings schema → settings dialog (generated from the declared inputs, with range limits) | done | #32 | #86, #105 |
-| M3-03 | Indicator parity harness | done, parity pending (OI-30) | #33 | #133 |
+| M3-03 | Indicator parity harness | done | #33 | #133 |
 | M3-04 | Indicator engine | done | #34 | #89 |
-| M3-05 | The MVP indicator (SMA) end to end (chart, dialog, output types) | done, parity pending (OI-30) | #35 | #110 |
-| M3-06 | Backtest engine (shared): trades, profit, ROI, win rate, totals | done, parity pending (OI-30) | #36 | #91 |
+| M3-05 | The MVP indicator (SMA) end to end (chart, dialog, output types) | done | #35 | #110 |
+| M3-06 | Backtest engine (shared): trades, profit, ROI, win rate, totals | done | #36 | #91 |
 | M3-07a | ATR port, slice 1: plotted values (agentic-investanswers-indicators) | Phase 1 | #37 |  |
 | M3-07b | ATR port, slice 2: signals | Phase 1 | #38 |  |
 | M3-07c | ATR port, slice 3: backtest | Phase 1 | #39 |  |

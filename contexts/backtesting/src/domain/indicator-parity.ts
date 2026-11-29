@@ -56,6 +56,23 @@ const iso = (t: number) => new Date(t * 1000).toISOString().slice(0, 16).replace
 const decimals = (text: string) => /\.(\d+)/.exec(text.replace(/[\s,%$]/g, ''))?.[1]?.length ?? 0;
 const at = (n: number, places: number) => Math.round(n * 10 ** places);
 
+/**
+ * Equal at the tick TradingView shows. One exception, decided by Sham on
+ * 2026-11-29: when TradingView's own value sits on a half-tick (such as
+ * 102914.64499999999, a float sum that landed a hair below the tie), which way
+ * it rounds depends on floating-point noise in its internal sum that no summation
+ * order reproduces (838 such values in the 16,715 of the OI-30 export; 108 round
+ * down). There, either neighbouring tick matches. Anywhere else the tick must be
+ * exact.
+ */
+function sameAtTick(theirs: number, ours: number, priceScale: number): boolean {
+  const mine = at(ours, priceScale);
+  if (at(theirs, priceScale) === mine) return true;
+  const scaled = theirs * 10 ** priceScale;
+  const onTie = Math.abs(scaled - (Math.floor(scaled) + 0.5)) < 1e-6;
+  return onTie && (mine === Math.floor(scaled) || mine === Math.floor(scaled) + 1);
+}
+
 function plotted(input: IndicatorParityInput): ParityCheck {
   let compared = 0;
   for (const [name, values] of input.plots) {
@@ -66,7 +83,7 @@ function plotted(input: IndicatorParityInput): ParityCheck {
       const raw = input.drawn[i]?.values[output.key];
       const ours = typeof raw === 'number' ? raw : null;
       compared++;
-      const same = theirs === null || ours === null ? theirs === ours : at(theirs, input.priceScale) === at(ours, input.priceScale);
+      const same = theirs === null || ours === null ? theirs === ours : sameAtTick(theirs, ours, input.priceScale);
       if (!same) return { name: 'plotted values', passed: false, compared, first: `${name} at ${iso(input.barTimes[i] as number)}: TradingView ${theirs ?? 'empty'}, ours ${ours ?? 'empty'}` };
     }
   }
