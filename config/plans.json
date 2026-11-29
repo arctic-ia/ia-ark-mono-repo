@@ -16,5 +16,5 @@
       "timeframes": "all"
     }
   ],
-  "assignments": {}
+  "assignments": { "me@test.com": "pro" }
 }

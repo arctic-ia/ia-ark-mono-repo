@@ -3,7 +3,7 @@
   "frameAncestors": {
     "local": ["http://127.0.0.1:4175"],
     "dev": [],
-    "staging": [],
-    "prod": []
+    "staging": ["https://investanswers.com"],
+    "prod": ["https://investanswers.com"]
   }
 }
