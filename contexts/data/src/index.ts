@@ -13,4 +13,5 @@ export { SimulatedLiveFeed } from './adapters/simulated-live-feed.js';
 // Our types for what the data layer hands out.
 export type { LiveBarUpdate, LiveBatch, LiveBarsListener } from '@aia/market-data';
 // The instruments the data layer knows.
-export { BTCUSD, ETHUSD, NVDA, PARITY_INSTRUMENTS as KNOWN_INSTRUMENTS, TSLA } from '@aia/market-data';
+export { BTCUSD, ETHUSD, NVDA, TSLA } from '@aia/market-data';
+export { KNOWN_INSTRUMENTS } from './known-instruments.js';

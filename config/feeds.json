@@ -1,5 +1,5 @@
 {
-  "$comment": "Which provider serves each instrument (CLAUDE.md rule 7, docs/architecture.md 'Feed independence'). To switch a feed, add a source with the day it starts; never edit code. settleSeconds: how long a day must have ended before it is stored raw. Crypto: Coinbase, 1 hour (M1-04). Stocks: Massive, 2 days, because its newest day can still change (M1-07); its plan serves a rolling 2 years, nothing before 2024-11-11. Stocks have no live feed until OI-28.",
+  "$comment": "Which provider serves each instrument (CLAUDE.md rule 7, docs/architecture.md 'Feed independence'). To switch a feed, add a source with the day it starts; never edit code. settleSeconds: how long a day must have ended before it is stored raw. Crypto: Coinbase, 1 hour (M1-04). Stocks: Massive, 2 days, because its newest day can still change (M1-07); its plan serves a rolling 2 years, nothing before 2024-11-11. Stocks have no live feed until OI-28. The 11 listed stocks beyond NVDA and TSLA were added 2026-11-29 (Sham), same source.",
   "instruments": [
     {
       "symbol": "BTCUSD",
@@ -21,6 +21,72 @@
     },
     {
       "symbol": "TSLA",
+      "defaultFrom": "2024-11-11",
+      "history": [{ "provider": "massive", "from": "2024-11-11", "settleSeconds": 172800 }],
+      "live": []
+    },
+    {
+      "symbol": "ALAB",
+      "defaultFrom": "2024-11-11",
+      "history": [{ "provider": "massive", "from": "2024-11-11", "settleSeconds": 172800 }],
+      "live": []
+    },
+    {
+      "symbol": "AMD",
+      "defaultFrom": "2024-11-11",
+      "history": [{ "provider": "massive", "from": "2024-11-11", "settleSeconds": 172800 }],
+      "live": []
+    },
+    {
+      "symbol": "ARM",
+      "defaultFrom": "2024-11-11",
+      "history": [{ "provider": "massive", "from": "2024-11-11", "settleSeconds": 172800 }],
+      "live": []
+    },
+    {
+      "symbol": "ASML",
+      "defaultFrom": "2024-11-11",
+      "history": [{ "provider": "massive", "from": "2024-11-11", "settleSeconds": 172800 }],
+      "live": []
+    },
+    {
+      "symbol": "AVGO",
+      "defaultFrom": "2024-11-11",
+      "history": [{ "provider": "massive", "from": "2024-11-11", "settleSeconds": 172800 }],
+      "live": []
+    },
+    {
+      "symbol": "GOOG",
+      "defaultFrom": "2024-11-11",
+      "history": [{ "provider": "massive", "from": "2024-11-11", "settleSeconds": 172800 }],
+      "live": []
+    },
+    {
+      "symbol": "META",
+      "defaultFrom": "2024-11-11",
+      "history": [{ "provider": "massive", "from": "2024-11-11", "settleSeconds": 172800 }],
+      "live": []
+    },
+    {
+      "symbol": "MRVL",
+      "defaultFrom": "2024-11-11",
+      "history": [{ "provider": "massive", "from": "2024-11-11", "settleSeconds": 172800 }],
+      "live": []
+    },
+    {
+      "symbol": "MU",
+      "defaultFrom": "2024-11-11",
+      "history": [{ "provider": "massive", "from": "2024-11-11", "settleSeconds": 172800 }],
+      "live": []
+    },
+    {
+      "symbol": "PLTR",
+      "defaultFrom": "2024-11-11",
+      "history": [{ "provider": "massive", "from": "2024-11-11", "settleSeconds": 172800 }],
+      "live": []
+    },
+    {
+      "symbol": "TSM",
       "defaultFrom": "2024-11-11",
       "history": [{ "provider": "massive", "from": "2024-11-11", "settleSeconds": 172800 }],
       "live": []
