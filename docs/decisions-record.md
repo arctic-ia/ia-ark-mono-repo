@@ -18,12 +18,12 @@ Where something we were waiting for has not arrived, so we use an agreed alterna
 **F-04 · Our own agent keys, until InvestAnswers sign-in can issue agent tokens** (2026-11-13)
 - **Why:** it is still open whether InvestAnswers sign-in can issue tokens for agents (OI-25, due 2026-11-23), and the app's own sign-in is in place meanwhile (T-01).
 - **Affects:** agent access (M4-01). A signed-in user creates a named agent key, shown once and stored only as a hash, and can revoke it at any time (up to 10 per account). The agent uses it like a sign-in token, reads on its user's plan, and is read-only: it cannot change the account, its keys or anything else.
-- **Closes when:** InvestAnswers confirms it can issue agent tokens, which then plug in behind the same interface.
+- **Closes when:** InvestAnswers confirms it can issue agent tokens, which then plug in behind the same interface. Sham decided on 2026-11-29 to keep our own read-only agent keys for now (OI-25 closed); this is revisited after the MVP review.
 
 **F-05 · The embed is proven on our own test page until the client gives theirs** (2026-11-23, M2-11)
 - **Why:** the client's site address and a test page of theirs have not arrived (OI-34), and Sham asked to go ahead with our own.
-- **Affects:** the chart can be shown inside another site's page, and only the sites listed in `config/embed.json` may do so (the browser refuses everywhere else). Today no other site is listed for AWS dev, so the chart can be framed only by itself; locally, our test page proves both the allowed and the refused case.
-- **Closes when:** the client gives their site's address(es): they go into `config/embed.json` for staging and prod, then a deploy. No code change.
+- **Affects:** the chart can be shown inside another site's page, and only the sites listed in `config/embed.json` may do so (the browser refuses everywhere else). Since 2026-11-29 (Sham) `https://investanswers.com` is listed for staging and prod, and no other site for AWS dev, so on dev the chart can be framed only by itself; locally, our test page proves both the allowed and the refused case.
+- **Closes when:** the client confirms their site's address(es) and a test page of theirs (provisionally only `https://investanswers.com` for now, `www` not listed): they go into `config/embed.json` for staging and prod, then a deploy. No code change.
 
 ## Temporary decisions
 Choices made to keep progress going, each built so it can be swapped later without rework.
