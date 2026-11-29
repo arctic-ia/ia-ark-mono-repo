@@ -13,6 +13,7 @@ import { assertStorableRawDay } from '../domain/raw-day.js';
 import { CoinbaseCandles } from './coinbase/coinbase-candles.js';
 import type { SocketLike } from './coinbase/coinbase-trades.js';
 import { CoinbaseTrades } from './coinbase/coinbase-trades.js';
+import { DatabentoOhlcv } from './databento/databento-ohlcv.js';
 import { MassiveAggregates } from './massive/massive-aggregates.js';
 import { ADAPTERS } from './registry.js';
 
@@ -74,6 +75,21 @@ const HISTORY: Record<string, HistoryCase> = {
           )) as typeof fetch,
       }),
     failing: () => new MassiveAggregates({ apiKey: 'test', sleep: noSleep, fetch: failingFetch, maxAttempts: 2 }),
+  },
+  databento: {
+    instrument: NVDA,
+    working: () =>
+      new DatabentoOhlcv({
+        apiKey: 'test',
+        sleep: noSleep,
+        fetch: (() =>
+          Promise.resolve(
+            new Response(
+              `${JSON.stringify({ hd: { ts_event: '2026-11-05T15:00:00.000000000Z' }, open: '100.000000000', high: '101.250000000', low: '99.500000000', close: '101.000000000', volume: '1500' })}\n`,
+            ),
+          )) as typeof fetch,
+      }),
+    failing: () => new DatabentoOhlcv({ apiKey: 'test', sleep: noSleep, fetch: failingFetch, maxAttempts: 2 }),
   },
 };
 

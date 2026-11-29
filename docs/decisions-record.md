@@ -174,6 +174,12 @@ Settled choices the client may ask about.
 - **Why:** the brief keeps indicator source restricted, and only what an indicator draws ever leaves the server. A simple moving average is not secret, but proving the private route now means ATR needs no new plumbing.
 - **What it affects:** the deployed platform needs read access to the private repository when its container image is built (owner input OI-32). Without it the platform runs, just without indicators.
 
+**D-15 · Massive is the stock provider; Databento is built as a backup** (2026-11-29, Sham)
+- **What:** Massive stays the primary source for stock history. A second adapter, Databento (history only), is built and registered but no instrument uses it, so nothing changes for customers. Moving a stock onto it later is a feed plan entry, no other code.
+- **Why:** the client left the provider choice to us, and a backup keeps the platform free of any single supplier (CLAUDE.md rule 7).
+- **Caution, measured 2026-11-29:** Databento's default dataset (`EQUS.MINI`) is a multi-venue set, not the full US tape. For NVDA on 2026-11-24 it shows 16.9M shares against 356.0M on Massive (about 5%). Switching a stock to it changes its volume bars. A fuller dataset would need to be chosen and priced (`DATABENTO_DATASET`).
+- **Still open:** written redistribution terms from the chosen provider for a customer-facing chart, and a paid plan decision (OI-28).
+
 ## Closed
 **F-01 · Local environment instead of AWS staging** (2026-11-13; updated 2026-11-16) · closed 2026-11-19 (M2-01)
 - **Was:** until AWS access arrived, everything ran and was tested on local stand-ins (MinIO for S3, Redis, DynamoDB Local), including the client demo on 2026-11-13.

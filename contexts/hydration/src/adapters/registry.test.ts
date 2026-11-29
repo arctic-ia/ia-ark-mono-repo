@@ -76,7 +76,7 @@ describe('FeedAdapters', () => {
   });
 
   it('registers the real adapters under the names they file raw bars under', () => {
-    const adapters = new FeedAdapters({ MASSIVE_API_KEY: 'test' });
+    const adapters = new FeedAdapters({ MASSIVE_API_KEY: 'test', DATABENTO_API_KEY: 'test' });
     for (const name of Object.keys(ADAPTERS)) expect(adapters.historyProvider(name).name).toBe(name);
   });
 
@@ -91,7 +91,7 @@ describe('FeedAdapters', () => {
   });
 
   it('registers the real live adapters under the names they file raw minutes under', () => {
-    const adapters = new FeedAdapters({ MASSIVE_API_KEY: 'test' });
+    const adapters = new FeedAdapters({ MASSIVE_API_KEY: 'test', DATABENTO_API_KEY: 'test' });
     for (const [name, entry] of Object.entries(ADAPTERS)) {
       if (entry.live !== undefined) expect(adapters.liveFeed(name).name).toBe(name);
     }
