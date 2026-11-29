@@ -14,7 +14,7 @@
 import { parseArgs } from 'node:util';
 
 import { FeedPlanError, FeedSetupError, feedsFor, historySegments, historyStart, loadFeedPlan } from '@aia/hydration';
-import { PARITY_INSTRUMENTS, parityInstrument } from '@aia/market-data';
+import { ALL_INSTRUMENTS, instrumentBySymbol } from '@aia/market-data';
 import type { Instrument } from '@aia/shared-kernel';
 import { addDays, barTime, nyseCalendar } from '@aia/shared-kernel';
 
@@ -40,13 +40,13 @@ function parse(): { instruments: Instrument[]; from: string | undefined; until: 
     },
   });
   const instruments = (values.symbol ?? []).map(
-    (symbol) => parityInstrument(symbol) ?? usage(`Unknown symbol: ${symbol}`),
+    (symbol) => instrumentBySymbol(symbol) ?? usage(`Unknown symbol: ${symbol}`),
   );
   for (const date of [values.from, values.until]) {
     if (date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(date)) usage('Dates must be YYYY-MM-DD');
   }
   return {
-    instruments: instruments.length > 0 ? instruments : [...PARITY_INSTRUMENTS],
+    instruments: instruments.length > 0 ? instruments : [...ALL_INSTRUMENTS],
     from: values.from,
     until: values.until,
     dryRun: values['dry-run'] === true,
