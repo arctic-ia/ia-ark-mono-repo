@@ -124,7 +124,7 @@ Timeframe names in code stay as the glossary defines them (`1m`, `5m`, `15m`, `1
 
 ## Indicator parity (M3-03; exports from OI-30)
 `pnpm parity:indicators` checks the SMA demo strategy (and later any indicator) against TradingView's own run of the same Pine script. Our indicator and our backtest are fed **TradingView's exported bars**, as build parity is, so a difference can only be in our logic. Four checks, each exact at the precision TradingView shows, each reporting the first difference:
-1. **Plotted values to the tick:** each bar's output (for example `sma`) equals the export's plot of the same name at the instrument's price precision; warm-up bars are empty on both sides.
+1. **Plotted values to the tick** (one exception, decided 2026-11-29: where TradingView's own value sits on a half-tick, its float noise decides the rounding and either neighbouring tick matches; 108 of 838 such values round down on the OI-30 export): each bar's output (for example `sma`) equals the export's plot of the same name at the instrument's price precision; warm-up bars are empty on both sides.
 2. **Signals:** our Long and Short markers equal the trades' entries. TradingView fills at the next bar's open, so each signal is the bar before its fill.
 3. **Trades:** side, entry and exit time and price, quantity and profit (to the cent), for every closed trade.
 4. **Totals:** the Performance summary's net profit, gross profit and loss, closed, winning and losing trades, percent profitable, profit factor and average trade, at the decimals the export shows.

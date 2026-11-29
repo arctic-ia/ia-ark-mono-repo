@@ -138,6 +138,18 @@ describe('indicator parity (M3-03)', () => {
     expect(formatIndicatorParity(checks, 'BTCUSD 1h sma')).toContain('INDICATOR PARITY OK: all four checks exact.');
   });
 
+  it('on a half-tick in TradingView\'s own value either neighbouring tick matches, nowhere else', () => {
+    const plotsWith = (v: number) => new Map([['SMA', [...sma.slice(0, 2), v, ...sma.slice(3, -1)]]]);
+    const at3 = (sma3: number) => drawnMatching().map((d, i) => (i === 2 ? { ...d, values: { ...d.values, sma: sma3 } } : d));
+    // TradingView's float sits a hair below the tie 101.175: both 101.17 and 101.18 pass; 101.19 and 101.16 do not.
+    expect(compareIndicatorParity(input({ plots: plotsWith(101.17499999999), drawn: at3(101.18) }))[0]?.passed).toBe(true);
+    expect(compareIndicatorParity(input({ plots: plotsWith(101.17499999999), drawn: at3(101.17) }))[0]?.passed).toBe(true);
+    expect(compareIndicatorParity(input({ plots: plotsWith(101.17499999999), drawn: at3(101.19) }))[0]?.passed).toBe(false);
+    expect(compareIndicatorParity(input({ plots: plotsWith(101.17499999999), drawn: at3(101.16) }))[0]?.passed).toBe(false);
+    // Not a tie: still exact to the tick.
+    expect(compareIndicatorParity(input({ plots: plotsWith(101.17), drawn: at3(101.18) }))[0]?.passed).toBe(false);
+  });
+
   it('a plotted value one tick off fails at its bar; one within the tick passes', () => {
     const drawn = drawnMatching().map((d, i) => (i === 3 ? { ...d, values: { ...d.values, sma: 102.18 } } : d));
     expect(compareIndicatorParity(input({ drawn }))[0]?.first).toBe('SMA at 2026-01-01 03:00: TradingView 102.17, ours 102.18');
