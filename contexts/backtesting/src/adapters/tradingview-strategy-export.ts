@@ -116,8 +116,8 @@ export function readTradesExport(file: string, text: string): ExportedTrade[] {
   const timeAt = column(file, header, 'date/time', (h) => h.includes('date'));
   const signalAt = header.findIndex((h) => h.toLowerCase() === 'signal');
   const priceAt = column(file, header, 'price', (h) => h.startsWith('price'));
-  const qtyAt = column(file, header, 'quantity', (h) => h === 'contracts' || h.startsWith('position size (qty') || h === 'quantity' || h === 'qty');
-  const profitAt = column(file, header, 'profit', (h) => (h.startsWith('net p&l') || h.startsWith('profit')) && !h.includes('%'));
+  const qtyAt = column(file, header, 'quantity', (h) => h === 'contracts' || h.startsWith('position size (qty') || h.startsWith('size (qty') || h === 'quantity' || h === 'qty');
+  const profitAt = column(file, header, 'profit', (h) => (h.startsWith('net p&l') || h.startsWith('net pnl') || h.startsWith('profit')) && !h.includes('%'));
   const byNumber = new Map<string, { entry?: string[]; exit?: string[] }>();
   for (const r of body) {
     const n = r[numberAt] ?? '';
@@ -155,11 +155,12 @@ const SUMMARY_NAMES: Readonly<Record<SummaryKey, readonly string[]>> = {
   grossProfit: ['gross profit'],
   grossLoss: ['gross loss'],
   closedTrades: ['total closed trades', 'total trades'],
-  winningTrades: ['number winning trades', 'winning trades'],
-  losingTrades: ['number losing trades', 'losing trades'],
+  winningTrades: ['number winning trades', 'winning trades', 'total winners'],
+  losingTrades: ['number losing trades', 'losing trades', 'total losers'],
   winRate: ['percent profitable', 'profitable trades'],
   profitFactor: ['profit factor'],
-  averageTrade: ['avg trade', 'average trade', 'avg p&l'],
+  // TradingView's newer exports call the average trade "Expectancy" (net profit over closed trades).
+  averageTrade: ['avg trade', 'average trade', 'avg p&l', 'expectancy'],
 };
 
 /** The Performance summary: one row per figure, its "All" value in the first column after the name. */
