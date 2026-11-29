@@ -1,12 +1,12 @@
 {
-  "$comment": "Placeholder subscription plans (M2-09, decision record T-02) until InvestAnswers' real plans and billing (OI-21). instruments and timeframes: \"all\" or a list. Every new account is on defaultPlan; assignments moves an account (by email) to another plan. upgradeUrl is a placeholder until the client gives the real page. Changing any of this needs no code change; the platform reads it at start-up.",
+  "$comment": "Placeholder subscription plans (M2-09, decision record T-02) until InvestAnswers' real plans and billing (OI-21). instruments and timeframes: \"all\" or a list. Every new account is on defaultPlan; assignments moves an account (by email) to another plan. upgradeUrl is a placeholder until the client gives the real page. All 15 instruments are on Free as well (Sham, 2026-11-29); plans restrict indicators later, and perhaps instruments. Changing any of this needs no code change; the platform reads it at start-up.",
   "upgradeUrl": "https://investanswers.example/upgrade",
   "defaultPlan": "free",
   "plans": [
     {
       "id": "free",
       "name": "Free",
-      "instruments": ["BTCUSD", "ETHUSD"],
+      "instruments": ["BTCUSD", "ETHUSD", "NVDA", "TSLA", "ALAB", "AMD", "ARM", "ASML", "AVGO", "GOOG", "META", "MRVL", "MU", "PLTR", "TSM"],
       "timeframes": ["1h", "4h", "1D", "1W", "1M"]
     },
     {

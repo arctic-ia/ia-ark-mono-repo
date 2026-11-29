@@ -71,6 +71,8 @@ export {
   parityInstrument,
 } from './domain/parity-instruments.js';
 
+export { ALAB, AMD, ARM, ASML, AVGO, GOOG, LISTED_STOCKS, META, MRVL, MU, PLTR, TSM } from './domain/listed-stocks.js';
+
 export type { RebuildDiff } from './domain/rebuild-diff.js';
 export { RebuildDiffError, diffBars, differences } from './domain/rebuild-diff.js';
 export type { PartitionResult, RebuildCheckDeps } from './application/rebuild-check.js';
