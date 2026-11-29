@@ -12,6 +12,7 @@ import type { LiveFeedOptions, LiveTradesPort } from '../application/live-trades
 import type { FeedPlan } from '../domain/feed-plan.js';
 import { CoinbaseCandles } from './coinbase/coinbase-candles.js';
 import { CoinbaseTrades } from './coinbase/coinbase-trades.js';
+import { DatabentoOhlcv } from './databento/databento-ohlcv.js';
 import { MassiveAggregates } from './massive/massive-aggregates.js';
 
 export class FeedSetupError extends Error {}
@@ -36,6 +37,17 @@ export const ADAPTERS: Readonly<Record<string, AdapterEntry>> = {
   massive: {
     env: ['MASSIVE_API_KEY'],
     history: (env) => new MassiveAggregates({ apiKey: env['MASSIVE_API_KEY'] ?? '' }),
+  },
+  // Databento historical 1-minute bars for US stocks: the secondary stock source.
+  // Not in the feed plan today; moving an instrument onto it is a plan change.
+  // DATABENTO_DATASET (optional) picks the dataset; the default is multi-venue, not the full tape.
+  databento: {
+    env: ['DATABENTO_API_KEY'],
+    history: (env) =>
+      new DatabentoOhlcv({
+        apiKey: env['DATABENTO_API_KEY'] ?? '',
+        ...(env['DATABENTO_DATASET'] === undefined || env['DATABENTO_DATASET'] === '' ? {} : { dataset: env['DATABENTO_DATASET'] }),
+      }),
   },
 };
 
