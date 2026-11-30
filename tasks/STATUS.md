@@ -64,3 +64,19 @@ Updated by Claude at the start and end of each task (`/start-task`, `/handoff`) 
 | UI-01 | Drawing tools panel (client UI feedback) | done | #116 | #117 |
 | UI-02 | Data freshness badge (client UI feedback) | done | #120 | #122 |
 | UI-03 | Import from TradingView: chart data and watchlists (client UI feedback) | done | #121 | #122 |
+| UI-06 | Backtesting dashboard and simulator (client feedback 2026-11-20) | in progress | #145 |  |
+| UI-07 | Settings page feature list (client feedback 2026-11-20) | todo | #146 |  |
+| UI-08 | Readable markers when several signal components are on (client feedback 2026-11-20) | todo | #147 |  |
+| UI-09 | Labels on horizontal lines (client feedback 2026-11-20) | todo | #148 |  |
+| UI-10 | Arrow drawing and the remaining drawing tools (client feedback 2026-11-20) | todo | #149 |  |
+| UI-11 | Heikin Ashi chart type (client feedback 2026-11-20) | todo | #150 |  |
+| UI-12 | Log scale (client feedback 2026-11-20) | todo | #151 |  |
+| UI-13 | RSI with its moving average (client feedback 2026-11-20) | todo | #152 |  |
+| UI-14 | Chart image export (client feedback 2026-11-20) | todo | #153 |  |
+| UI-15 | Share link for a chart (client feedback 2026-11-20) | todo | #154 |  |
+| UI-16 | Instruments for ratio charts: MSTR and SOLUSD (client feedback 2026-11-20) | todo | #155 |  |
+| UI-17 | Ratio symbols as the main chart (client feedback 2026-11-20) | todo | #156 |  |
+| UI-18 | Alerts foundation (client feedback 2026-11-20) | todo | #157 |  |
+| UI-19 | Alert webhooks (client feedback 2026-11-20) | todo | #158 |  |
+| UI-20 | Alerts on indicator values and signals (client feedback 2026-11-20) | todo | #159 |  |
+| UI-21 | Multi-chart layout (client feedback 2026-11-20) | todo | #160 |  |
