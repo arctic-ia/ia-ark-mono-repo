@@ -8,7 +8,7 @@
 // AIA_REDIS_URL, AIA_FEED_PLAN.
 
 import { RawMinuteSource, S3RawBarStore, feedsFor, liveProviderOf, loadFeedPlan, rawProviderOf } from '@aia/hydration';
-import { PARITY_INSTRUMENTS, RedisLiveBarsBus, RedisRecentBarsCache, S3CookedBarStore } from '@aia/market-data';
+import { ALL_INSTRUMENTS, RedisLiveBarsBus, RedisRecentBarsCache, S3CookedBarStore } from '@aia/market-data';
 import { barTimeFromUtcParts, nyseCalendar, parseDateKey } from '@aia/shared-kernel';
 
 import type { DataAccess } from '../application/data-access.js';
@@ -53,7 +53,7 @@ export async function openLocalDataLayer(env: Env = process.env, options: LocalD
   });
   const bus = await RedisLiveBarsBus.connect({ url: env['AIA_REDIS_URL'], onError: (error) => options.onError?.('live bus', error) });
   return new InProcessDataLayer({
-    instruments: PARITY_INSTRUMENTS.filter((i) => plan.instruments.some((f) => f.symbol === i.symbol)),
+    instruments: ALL_INSTRUMENTS.filter((i) => plan.instruments.some((f) => f.symbol === i.symbol)),
     // Where each instrument's history starts: the feed plan's default start day.
     earliest: (symbol) => {
       const { year, month, day } = parseDateKey(feedsFor(plan, symbol).defaultFrom);

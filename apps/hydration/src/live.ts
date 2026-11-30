@@ -49,7 +49,7 @@ import {
   parseShard,
   rawProviderOf,
 } from '@aia/hydration';
-import { PARITY_INSTRUMENTS, parityInstrument } from '@aia/market-data';
+import { ALL_INSTRUMENTS, instrumentBySymbol } from '@aia/market-data';
 import type { Bar, Instrument } from '@aia/shared-kernel';
 import { formatScaled, nyseCalendar, rawPriceScale, rawVolumeScale } from '@aia/shared-kernel';
 
@@ -101,8 +101,8 @@ async function main(): Promise<void> {
     throw error;
   }
   const feedPlan = plan;
-  const asked = (values.symbol ?? []).map((symbol) => parityInstrument(symbol) ?? usage(`Unknown symbol: ${symbol}`));
-  const candidates = asked.length > 0 ? asked : PARITY_INSTRUMENTS.filter((i) => feedPlan.instruments.some((f) => f.symbol === i.symbol));
+  const asked = (values.symbol ?? []).map((symbol) => instrumentBySymbol(symbol) ?? usage(`Unknown symbol: ${symbol}`));
+  const candidates = asked.length > 0 ? asked : ALL_INSTRUMENTS.filter((i) => feedPlan.instruments.some((f) => f.symbol === i.symbol));
   const liveToday = (instrument: Instrument) => liveSourceOn(feedsFor(feedPlan, instrument.symbol), today())?.provider;
   let shard = ALL_IN_ONE;
   let mine: (i: Instrument) => boolean;

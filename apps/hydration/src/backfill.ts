@@ -25,7 +25,7 @@ import { parseArgs } from 'node:util';
 
 import type { BackfillReport, DayOutcome } from '@aia/hydration';
 import { FeedPlanError, FeedSetupError, feedsFor, historySegments, historyStart, loadFeedPlan } from '@aia/hydration';
-import { CRYPTO_PARITY_INSTRUMENTS, parityInstrument } from '@aia/market-data';
+import { CRYPTO_PARITY_INSTRUMENTS, instrumentBySymbol } from '@aia/market-data';
 import type { Instrument } from '@aia/shared-kernel';
 import { barTime, isTradingDay, nyseCalendar } from '@aia/shared-kernel';
 
@@ -48,7 +48,7 @@ function parse(): { instruments: Instrument[]; from: string | undefined; until: 
     },
   });
   const instruments = (values.symbol ?? []).map((symbol) => {
-    return parityInstrument(symbol) ?? usage(`Unknown symbol: ${symbol}`);
+    return instrumentBySymbol(symbol) ?? usage(`Unknown symbol: ${symbol}`);
   });
   return {
     instruments: instruments.length > 0 ? instruments : [...CRYPTO_PARITY_INSTRUMENTS],

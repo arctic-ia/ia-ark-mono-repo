@@ -19,7 +19,7 @@
 import { parseArgs } from 'node:util';
 
 import { loadFeedPlan } from '@aia/hydration';
-import { CRYPTO_PARITY_INSTRUMENTS, CookIntraday, parityInstrument } from '@aia/market-data';
+import { CRYPTO_PARITY_INSTRUMENTS, CookIntraday, instrumentBySymbol } from '@aia/market-data';
 import type { Instrument } from '@aia/shared-kernel';
 import { nyseCalendar } from '@aia/shared-kernel';
 
@@ -42,7 +42,7 @@ function parse(): { instruments: Instrument[]; from: string; until: string } {
     },
   });
   const instruments = (values.symbol ?? []).map((symbol) => {
-    const instrument = parityInstrument(symbol) ?? usage(`Unknown symbol: ${symbol}`);
+    const instrument = instrumentBySymbol(symbol) ?? usage(`Unknown symbol: ${symbol}`);
     // Raw stock bars keep Massive's precision (4-place prices, 6-place
     // volumes); turning them into whole-cent, whole-share bars is M1-08b.
     if (instrument.kind === 'stock') usage(`${symbol} is a stock; cooking stocks is M1-08b`);
