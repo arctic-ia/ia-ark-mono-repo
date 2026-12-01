@@ -86,6 +86,11 @@ Choices made to keep progress going, each built so it can be swapped later witho
 - **Affects:** the client embeds the chart with one `<iframe>` tag; `?embed=1` gives a compact layout (pickers, chart, status) and `?symbol=` / `?timeframe=` choose what it opens on. Browsers that restrict storage inside frames from other sites (Safari, Firefox, Brave) make users sign in inside the frame, separately from the client's site; single sign-on waits for InvestAnswers sign-in (OI-21).
 - **Swap later:** a web component can be added beside the iframe if the client asks; the chart's data client is already framework-free (`apps/web-chart/src/index.ts`).
 
+**T-14 · Stock bars are served before the TradingView volume match is settled** (2026-12-01, Sham; M1-08b)
+- **Why:** the 13 stocks have 1-minute history stored but cannot be shown, because stock bars are not built or served until M1-08b, which waited for the TradingView stock feed question (OI-27). Venue changes the numbers, not how bars are bucketed, and the existing exports already proved the session, 4-hour and daylight-saving rules.
+- **Affects:** stocks are built and served now, with bucketing checked against TradingView's BATS exports (NVDA and TSLA only). Stock volume will not match TradingView's: Massive is the consolidated tape and the exports are one exchange (about 10 times lower). Prices should agree closely, and will be reported, not guaranteed.
+- **Closes when:** a TradingView feed showing consolidated volume is bought and the stock exports redone (OI-27); volume parity then runs, and any difference is reported to Sham.
+
 ## Postponed decisions
 Open questions, what we assume meanwhile, and the latest date the answer is useful.
 
