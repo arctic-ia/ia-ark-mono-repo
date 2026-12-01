@@ -111,7 +111,9 @@ describe('access', () => {
   });
 
   it('refreshes the stocks daily with a scheduled hydration task, and the schedule may only start that task (D-17)', () => {
-    const [[, rule]] = ofType('AWS::Events::Rule');
+    const rules = ofType('AWS::Events::Rule');
+    expect(rules).toHaveLength(1);
+    const rule = rules[0]?.[1];
     expect(rule?.Properties['ScheduleExpression']).toBe('cron(30 5 * * ? *)');
     const target = (rule?.Properties['Targets'] as { Input?: string; EcsParameters?: { TaskCount: number } }[])[0];
     expect(target?.EcsParameters?.TaskCount).toBe(1);
