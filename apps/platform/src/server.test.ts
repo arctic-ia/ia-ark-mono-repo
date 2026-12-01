@@ -8,12 +8,16 @@ import { accessFromEnv } from '@aia/access';
 import type { CookedBarsSource, MinuteBarsSource } from '@aia/data';
 import { BTCUSD, ETHUSD, MemoryDataLayer, NVDA } from '@aia/data';
 import { HistoryQuery } from '@aia/serving';
-import type { Bar, BarTime, Timeframe } from '@aia/shared-kernel';
+import type { Bar, BarTime, Instrument, Timeframe } from '@aia/shared-kernel';
 import { barTime, parseScaled, price, volume } from '@aia/shared-kernel';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { buildServer } from './server.js';
+
+/** The refusal path (409 timeframe_not_served) is tested with NVDA withheld by the test's own data layer: since M1-08b no real instrument is refused. */
+const withheld = (instrument: Instrument): string | undefined => (instrument.symbol === 'NVDA' ? 'withheld in this test' : undefined);
+
 
 /** A policy that refuses everything, as a plan that includes nothing would. */
 const REFUSE_ALL: AccessPolicyPort = {
@@ -63,7 +67,7 @@ afterEach(async () => {
 async function server(options: { bars?: Bar[]; devAuth?: boolean; allow?: boolean } = {}) {
   const store = new MemoryStore(options.bars ?? fiveMinuteBars(1_201));
   const history = new HistoryQuery({
-    data: new MemoryDataLayer({ instruments: [BTCUSD, ETHUSD, NVDA], cooked: store, minutes: store, earliest: EARLIEST }),
+    data: new MemoryDataLayer({ instruments: [BTCUSD, ETHUSD, NVDA], cooked: store, minutes: store, earliest: EARLIEST, refuse: withheld }),
   });
   const access = accessFromEnv(options.devAuth === false ? {} : { AIA_DEV_AUTH: '1' });
   const policy = options.allow === false ? REFUSE_ALL : access.policy;

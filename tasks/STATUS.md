@@ -19,7 +19,7 @@ Updated by Claude at the start and end of each task (`/start-task`, `/handoff`) 
 | M1-07 | Massive (stocks) backfill and live stream for 2 symbols, same ports as crypto | done | #13 | #72 |
 | M1-07b | Massive live stream (needs a plan with WebSocket, OI-28) | blocked | #71 |  |
 | M1-08a | Crypto 1D, 1W and 1M: cooked, served and live | done | #131 | #132 |
-| M1-08b | Stock session-aware rollups and stock D/W/M (needs OI-27) | blocked | #14 |  |
+| M1-08b | Stock session-aware rollups and stock D/W/M (rescoped 2026-12-01, T-14) | in review | #14 | #163 |
 | M1-09 | Gap detector + auto re-fetch (completeness check), per market hours | done | #15 | #73 |
 | M1-10 | Rebuild check | done | #16 | #69 |
 | M1-11 | Latency probe: minute close → raw stored → cooked, per symbol | done | #17 | #123 |

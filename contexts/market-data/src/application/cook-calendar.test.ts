@@ -4,7 +4,7 @@
 // and a month end, and a partial day.
 
 import type { Bar, BarTime, Instrument, Timeframe } from '@aia/shared-kernel';
-import { barTime, barTimeFromUtcParts, price, volume } from '@aia/shared-kernel';
+import { barTime, barTimeFromUtcParts, nyseCalendar, price, volume } from '@aia/shared-kernel';
 import { describe, expect, it } from 'vitest';
 
 import { MemoryCookedWatermarks } from '../adapters/memory-cooked-watermarks.js';
@@ -101,11 +101,31 @@ describe('cooking 1D, 1W and 1M (M1-08a)', () => {
     }
   });
 
-  it('cooks no calendar timeframes for a stock yet (M1-08b)', async () => {
+  it('cooks 1D, 1W and 1M for a stock from its session minutes, stamped with the session open (M1-08b)', async () => {
+    // January 2026 (EST: 09:30 New York is 14:30 UTC). Jan 1 is a holiday, so the month's first session is Friday Jan 2.
+    const at = (day: number, minute: number) => barTimeFromUtcParts(2026, 1, day, 14, 30 + minute);
+    const minute = (day: number, m: number, cents: number, shares: number): Bar => ({
+      time: at(day, m), open: price(cents), high: price(cents + 50), low: price(cents - 50), close: price(cents), volume: volume(shares),
+    });
+    const source = new Source([
+      minute(5, 0, 10_000, 10), minute(5, 1, 10_100, 20), minute(5, 2, 9_900, 30), // Monday: 60 shares
+      minute(6, 0, 11_000, 5), //                                                      Tuesday: 5 shares
+    ]);
     const store = new PartitionStore();
-    const written = await new CookIntraday({ source: new Source([]), store }).cookPartition(NVDA, '2026-01');
-    expect([...written.keys()].filter((tf) => CALENDAR_ROLLUPS.includes(tf))).toEqual([]);
-    expect([...store.files.keys()].filter((k) => /\/1[DWM]\//.test(k))).toEqual([]);
+    await new CookIntraday({ source, store, calendar: nyseCalendar() }).cookPartition(NVDA, '2026-01');
+    const from = barTimeFromUtcParts(2025, 12, 1, 0, 0);
+    const until = barTimeFromUtcParts(2026, 3, 1, 0, 0);
+
+    const days = await store.getRange('NVDA', '1D', from, until);
+    expect(days.map((b) => [b.time, b.open, b.high, b.low, b.close, b.volume])).toEqual([
+      [at(5, 0), 10_000, 10_150, 9_850, 9_900, 60],
+      [at(6, 0), 11_000, 11_050, 10_950, 11_000, 5],
+    ]);
+    // The week starts with its first session (Monday Jan 5); the month with Friday Jan 2.
+    const week = await store.getRange('NVDA', '1W', from, until);
+    expect(week.map((b) => [b.time, b.open, b.high, b.low, b.close, b.volume])).toEqual([[at(5, 0), 10_000, 11_050, 9_850, 11_000, 65]]);
+    const month = await store.getRange('NVDA', '1M', from, until);
+    expect(month.map((b) => [b.time, b.volume])).toEqual([[barTimeFromUtcParts(2026, 1, 2, 14, 30), 65]]);
   });
 });
 

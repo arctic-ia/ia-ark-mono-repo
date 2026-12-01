@@ -3,8 +3,9 @@
 // minutes, then 1W and 1M rolled up from the stored 1D bars. For crypto a UTC
 // day never crosses a week or month start, so this equals rolling them up
 // from minutes, for the cost of a year file instead of up to 31 days of
-// minutes. Stocks' calendar timeframes need their sessions (M1-08b), so they
-// are not cooked here yet.
+// minutes. Stocks too since M1-08b: their sessions and calendar come from the
+// shared kernel, and the minutes they are cooked from are already at display
+// precision and regular hours only (domain/display-minutes.ts).
 
 import type {
   Bar,
@@ -28,9 +29,10 @@ export const INTRADAY_ROLLUPS: readonly Timeframe[] = ['5m', '15m', '1h', '4h'];
 /** The calendar timeframes: 1D from 1-minute bars, 1W and 1M from 1D (M1-08a). */
 export const CALENDAR_ROLLUPS: readonly Timeframe[] = ['1D', '1W', '1M'];
 
-/** Whether an instrument's calendar timeframes are cooked: crypto now; stocks with their sessions (M1-08b). */
+/** Whether an instrument's calendar timeframes are cooked: crypto (M1-08a) and stocks (M1-08b). */
 export function cooksCalendar(instrument: Instrument): boolean {
-  return instrument.kind === 'crypto';
+  void instrument;
+  return true;
 }
 
 const DAY = 86_400;

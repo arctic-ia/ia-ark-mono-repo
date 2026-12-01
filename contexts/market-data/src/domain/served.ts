@@ -1,13 +1,14 @@
 // Which instrument and timeframe pairs have bars to serve (M2-03). Pure.
 //
-// Crypto, every timeframe (1D, 1W and 1M since M1-08a). Stocks are not
-// cooked yet: their raw 1m is at the provider's precision, not the
-// instrument's, so it cannot be served as it is (M1-08b).
+// Every instrument, every timeframe: crypto (1D, 1W and 1M since M1-08a) and
+// stocks (since M1-08b, once raw minutes are read at the instrument's display
+// precision and regular hours, domain/display-minutes.ts). Kept as the one
+// place that can refuse a pair, with the reason a client can show.
 
 import type { Instrument, Timeframe } from '@aia/shared-kernel';
 
 /** `undefined` when served, otherwise why not, in words a client can show. */
 export function whyNotServed(instrument: Instrument, timeframe: Timeframe): string | undefined {
-  if (instrument.kind === 'stock') return `${instrument.symbol} ${timeframe} bars are not served yet (stocks arrive with M1-08b)`;
+  void [instrument, timeframe];
   return undefined;
 }

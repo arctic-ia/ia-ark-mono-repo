@@ -8,7 +8,7 @@
 // AIA_REDIS_URL, AIA_FEED_PLAN.
 
 import { RawMinuteSource, S3RawBarStore, feedsFor, liveProviderOf, loadFeedPlan, rawProviderOf } from '@aia/hydration';
-import { ALL_INSTRUMENTS, RedisLiveBarsBus, RedisRecentBarsCache, S3CookedBarStore } from '@aia/market-data';
+import { ALL_INSTRUMENTS, DisplayMinuteSource, RedisLiveBarsBus, RedisRecentBarsCache, S3CookedBarStore } from '@aia/market-data';
 import { barTimeFromUtcParts, nyseCalendar, parseDateKey } from '@aia/shared-kernel';
 
 import type { DataAccess } from '../application/data-access.js';
@@ -59,7 +59,7 @@ export async function openLocalDataLayer(env: Env = process.env, options: LocalD
       const { year, month, day } = parseDateKey(feedsFor(plan, symbol).defaultFrom);
       return barTimeFromUtcParts(year, month, day);
     },
-    minutes: new RawMinuteSource(raw, rawProviderOf(plan), liveProviderOf(plan)),
+    minutes: new DisplayMinuteSource(new RawMinuteSource(raw, rawProviderOf(plan), liveProviderOf(plan)), ALL_INSTRUMENTS, nyseCalendar()),
     cooked,
     watermarks: cooked,
     cache,
