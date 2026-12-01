@@ -8,6 +8,9 @@
 //                                     · 400 bad_parameter, limit_too_large, invalid_settings · 403 forbidden
 //                                     · 404 not_found, unknown_instrument · 409 timeframe_not_served (M3-05;
 //                                     the query is ReadQueries.indicatorOutputs, shared with the MCP tool)
+//   POST /backtests                   { instrument, timeframe, from, to, indicator, settings?, backtest? }  200 BacktestResponse
+//                                     · 400 bad_parameter, invalid_settings · 403 forbidden · 404 not_found, unknown_instrument
+//                                     · 409 timeframe_not_served · 422 no_entries, range_too_large, no_bars (UI-06)
 //
 // Every request carries a principal (CLAUDE.md rule 4) and counts as one read.
 // The placeholder plans (decision record T-02) say nothing about indicators,
@@ -96,6 +99,17 @@ export function mountOutputsRoute(app: FastifyInstance, reads: Pick<ReadQueries,
     if (principal === undefined) return reply.code(401).send(error('unauthorized', 'sign in to draw indicators'));
     if (limits !== undefined && (await refusedForRate(reply, await limits.checkReads(principal)))) return reply;
     const outcome = await reads.indicatorOutputs(principal, request.params.id, request.body ?? {});
+    return outcome.ok ? outcome.value : reply.code(outcome.status).send({ error: outcome.error });
+  });
+}
+
+/** POST /backtests (UI-06): a backtest run for the signed-in principal, human or agent; counts as one read. */
+export function mountBacktestRoute(app: FastifyInstance, reads: Pick<ReadQueries, 'backtest'>, principals: PrincipalResolverPort, limits?: Limits): void {
+  app.post('/backtests', { bodyLimit }, async (request, reply) => {
+    const principal = await principals.resolve({ authorization: request.headers.authorization });
+    if (principal === undefined) return reply.code(401).send(error('unauthorized', 'sign in to run a backtest'));
+    if (limits !== undefined && (await refusedForRate(reply, await limits.checkReads(principal)))) return reply;
+    const outcome = await reads.backtest(principal, request.body ?? {});
     return outcome.ok ? outcome.value : reply.code(outcome.status).send({ error: outcome.error });
   });
 }

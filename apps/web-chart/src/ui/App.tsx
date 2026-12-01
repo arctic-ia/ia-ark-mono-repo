@@ -8,12 +8,14 @@
 // shapes and notes; Delete removes the selected one, Esc cancels placing.
 // TradingView import (UI-03): chart data is drawn over our bars with a match
 // report (browser only, never stored); a watchlist opens beside the chart.
+// Backtest (UI-06): a toolbar button opens a panel beside the chart; a clicked
+// trade is marked on the chart, which moves to that run's instrument and timeframe.
 // Preferences (M2-13): the chart opens on the instrument and timeframe saved
 // for the account, and saves each new choice on the server.
 // Embedded (M2-11): `?embed=1` keeps only the pickers, the chart and the
 // status line; `?symbol=` and `?timeframe=` choose what it opens on.
 
-import type { ChartPreferencesDto, IndicatorSettingsDialog, IndicatorsResponse, InstrumentInfo, SettingsAccepted } from '@aia/client-contract';
+import type { BacktestResponse, ChartPreferencesDto, IndicatorSettingsDialog, IndicatorsResponse, InstrumentInfo, SettingsAccepted } from '@aia/client-contract';
 import type { Timeframe } from '@aia/shared-kernel';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
@@ -33,6 +35,7 @@ import { MAX_IMPORT_BYTES, matchInstrument, parseTradingViewFile } from '../impo
 import { WatchlistStore } from '../import/watchlist-store.js';
 import type { Session } from './AuthGate.js';
 import { ChartView } from './ChartView.js';
+import { BacktestPanel } from './BacktestPanel.js';
 import { DrawingPanel } from './DrawingPanel.js';
 import { FreshnessBadge } from './FreshnessBadge.js';
 import { NoteDialog } from './NoteDialog.js';
@@ -115,6 +118,8 @@ export function App({ client, live, connection, session, embed }: AppProps) {
   const [importReport, setImportReport] = useState<MatchReport>();
   const [importError, setImportError] = useState<string>();
   const fileInput = useRef<HTMLInputElement>(null);
+  const [backtestOpen, setBacktestOpen] = useState(false);
+  const [backtestRun, setBacktestRun] = useState<{ readonly result: BacktestResponse; readonly index: number }>();
   /** The saved theme, kept as it is until the chart has themes (M2-12). */
   const theme = useRef<ChartPreferencesDto['theme']>(undefined);
   /** The instrument and timeframe last saved or loaded, so they are not saved again. */
@@ -227,6 +232,20 @@ export function App({ client, live, connection, session, embed }: AppProps) {
     }
   };
 
+  /** A trade was clicked in the backtest panel: show its instrument and timeframe on the chart, with the trade marked. */
+  const markTrade = (result: BacktestResponse | undefined, index: number | undefined) => {
+    if (result === undefined || index === undefined) {
+      setBacktestRun(undefined);
+      return;
+    }
+    const info = instruments?.find((i) => i.symbol === result.instrument);
+    if (info !== undefined && info.included.length > 0) {
+      setSymbol(info.symbol);
+      if (info.included.includes(result.timeframe as Timeframe)) setTimeframe(result.timeframe as Timeframe);
+    }
+    setBacktestRun({ result, index });
+  };
+
   const openIndicator = (id: string) => setEditing(applied[id]?.dialog ?? indicators.find((i) => i.id === id)?.dialog);
 
   const applySettings = async (dialog: IndicatorSettingsDialog, settings: Record<string, unknown>) => {
@@ -261,7 +280,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
         indicators={indicators}
         onIndicator={openIndicator}
         session={session}
-        {...(compact ? {} : { onImport: () => fileInput.current?.click() })}
+        {...(compact ? {} : { onImport: () => fileInput.current?.click(), onBacktest: () => setBacktestOpen((open) => !open), backtestOpen })}
       />
       <input
         ref={fileInput}
@@ -349,7 +368,29 @@ export function App({ client, live, connection, session, embed }: AppProps) {
           onActivity={(event) => freshness.seen(event)}
           imported={imported}
           onImportReport={setImportReport}
+          trade={
+            backtestRun !== undefined && backtestRun.result.instrument === instrument.symbol && backtestRun.result.timeframe === timeframe
+              ? backtestRun.result.trades[backtestRun.index]
+              : undefined
+          }
         />
+        {!compact && backtestOpen && (
+          <BacktestPanel
+            client={client}
+            instruments={instruments}
+            indicators={indicators}
+            applied={applied}
+            symbol={instrument.symbol}
+            timeframe={timeframe}
+            now={Math.floor(Date.now() / 1000)}
+            onTrade={markTrade}
+            selected={backtestRun?.index}
+            onClose={() => {
+              setBacktestOpen(false);
+              setBacktestRun(undefined);
+            }}
+          />
+        )}
         {!compact && watchlist !== undefined && (
           <WatchlistPanel
             watchlist={watchlist}

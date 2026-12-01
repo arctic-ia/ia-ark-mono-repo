@@ -37,6 +37,7 @@ import type { FastifyInstance } from 'fastify';
 import { IndicatorBars } from './indicator-bars.js';
 import { buildServer } from './server.js';
 import { leakCanary } from './leak-canary-indicator.js';
+import { entriesDemo } from './entries-demo-indicator.js';
 import { settingsDemo } from './settings-demo-indicator.js';
 
 /** 2026-11-10 12:00 UTC: a 4h boundary, so every timeframe's bar starts here. */
@@ -221,7 +222,7 @@ export async function startE2EServer(port: number, options: { readonly signIn?: 
   const feeds = new Map(INSTRUMENTS.map((i) => [i.symbol, new E2ELive(i)]));
 
   // The leak canary (M3-08): internals the leak test looks for everywhere outside the engine.
-  const indicators = new IndicatorRegistry([settingsDemo, leakCanary]);
+  const indicators = new IndicatorRegistry([settingsDemo, entriesDemo, leakCanary]);
   const indicatorBars = new IndicatorBars({ data, now: () => barTime(E2E_NOW) });
   const engine = new IndicatorEngine({ registry: indicators, bars: indicatorBars, cache: new MemoryIndicatorOutputCache() });
 
@@ -231,7 +232,7 @@ export async function startE2EServer(port: number, options: { readonly signIn?: 
     live,
     catalog: data,
     indicators,
-    indicatorRunner: { drawn: (r) => engine.drawn(r), forming: (i, t) => indicatorBars.forming(i, t) },
+    indicatorRunner: { drawn: (r) => engine.drawn(r), forming: (i, t) => indicatorBars.forming(i, t), range: (i, t, from, to) => indicatorBars.closedRange(i, t, from, to) },
     now: () => barTime(E2E_NOW),
     // Usage and audit records in memory (M4-04), so every route runs as on AWS.
     audit: new AuditLog({ store: new MemoryUsageRecordStore() }),

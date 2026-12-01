@@ -5,12 +5,16 @@
 // the settings check and the engine, @aia/indicators). No rules of its own.
 
 import type { Access, Entitlements, Principal } from '@aia/access';
-import type { IndicatorOutputsResponse, IndicatorsResponse, InstrumentInfo, InstrumentListing, InstrumentsResponse } from '@aia/client-contract';
+import type { BacktestResponse, IndicatorOutputsResponse, IndicatorsResponse, InstrumentInfo, InstrumentListing, InstrumentsResponse } from '@aia/client-contract';
 import type { DataAccess } from '@aia/data';
 import type { HistoryErrorCode, HistoryQuery, HistoryResponse } from '@aia/serving';
 import type { BarTime, Timeframe } from '@aia/shared-kernel';
-import { TIMEFRAMES } from '@aia/shared-kernel';
+import { TIMEFRAMES, barTime } from '@aia/shared-kernel';
+import { BACKTEST_MAX_BARS } from '@aia/client-contract';
+import { BacktestError, drawsEntries, entrySignals, runWithEquity } from '@aia/backtesting';
+import { runAll } from '@aia/indicators';
 
+import { backtestResponse, estimatedBars, parseBacktestRequest, rangeTooLarge } from './backtest-request.js';
 import type { IndicatorRunner } from './indicator-outputs.js';
 import { outputsResponse, parseOutputsRequest } from './indicator-outputs.js';
 import type { IndicatorCatalog } from './indicator-routes.js';
@@ -86,6 +90,50 @@ export class ReadQueries {
     // Settings were checked above, so the engine refusing them means the catalog and engine disagree.
     if (!result.ok) throw new Error(`indicator engine refused ${indicatorId}: ${result.code}`);
     return { ok: true, value: outputsResponse(definition, instrument, timeframe, settings, result) };
+  }
+
+  /**
+   * POST /backtests (UI-06): the shared backtest engine over an indicator's drawn entry markers, on the bars the plan allows.
+   * The plan is checked as for /bars; a range or bar count over BACKTEST_MAX_BARS is a 422 before or after reading.
+   */
+  async backtest(principal: Principal, body: unknown): Promise<ReadOutcome<BacktestResponse>> {
+    const indicators = this.deps.indicators;
+    const range = indicators?.runner.range?.bind(indicators.runner);
+    if (indicators === undefined || range === undefined) return { ok: false, status: 404, error: { code: 'not_found', message: 'backtests are not available here' } };
+    const parsed = parseBacktestRequest(body);
+    if (!parsed.ok) return { ok: false, status: 400, error: { code: 'bad_parameter', message: parsed.message } };
+    const { input } = parsed;
+
+    const definition = indicators.catalog.get(input.indicator);
+    if (definition === undefined) return { ok: false, status: 404, error: { code: 'not_found', message: `no indicator "${input.indicator}"` } };
+    const instrument = this.deps.catalog?.instruments.find((i) => i.symbol === input.symbol);
+    if (instrument === undefined) return { ok: false, status: 404, error: { code: 'unknown_instrument', message: `unknown instrument "${input.symbol}"` } };
+    const notServed = this.deps.catalog?.whyNotServed(instrument, input.timeframe);
+    if (notServed !== undefined) return { ok: false, status: 409, error: { code: 'timeframe_not_served', message: notServed } };
+    const refused = await this.planRefusal(principal, input.symbol, input.timeframe);
+    if (refused !== undefined) return refused;
+    const accepted = acceptSettings(indicators.catalog, input.indicator, input.settings);
+    if (!accepted.ok) return { ok: false, status: accepted.status, error: accepted.body.error };
+    if (!drawsEntries(definition.outputs)) {
+      return { ok: false, status: 422, error: { code: 'no_entries', message: `"${definition.name}" draws no long or short markers, so there is nothing to trade` } };
+    }
+    const estimate = estimatedBars(input.timeframe, input.from, input.to);
+    if (estimate > BACKTEST_MAX_BARS) return { ok: false, status: 422, error: { code: 'range_too_large', message: rangeTooLarge(estimate) } };
+
+    const bars = await range(instrument, input.timeframe, barTime(input.from), barTime(input.to));
+    if (bars.length === 0) return { ok: false, status: 422, error: { code: 'no_bars', message: 'there are no bars in that range' } };
+    if (bars.length > BACKTEST_MAX_BARS) return { ok: false, status: 422, error: { code: 'range_too_large', message: rangeTooLarge(bars.length) } };
+
+    const { settings } = accepted.value;
+    const { points } = runAll(definition, settings, instrument, bars);
+    try {
+      const signals = entrySignals(points.map((p) => ({ time: p.time, values: p.values })), input.directions);
+      const run = runWithEquity(instrument, bars, signals, input.config);
+      return { ok: true, value: backtestResponse(definition, instrument, input, settings, bars, run) };
+    } catch (failure) {
+      if (failure instanceof BacktestError) return { ok: false, status: 400, error: { code: 'bad_parameter', message: failure.message } };
+      throw failure;
+    }
   }
 
   /** GET /plan. */

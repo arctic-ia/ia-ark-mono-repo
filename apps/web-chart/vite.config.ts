@@ -16,6 +16,7 @@ const proxy = {
   '/instruments': platform,
   '/plan': platform,
   '/indicators': platform,
+  '/backtests': platform,
   '/auth': platform,
   '/preferences': platform,
   '/live': { target: platform, ws: true },

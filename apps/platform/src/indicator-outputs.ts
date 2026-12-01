@@ -6,13 +6,15 @@
 import type { IndicatorOutputsResponse, IndicatorSettings, OutputPoint } from '@aia/client-contract';
 import { INDICATOR_OUTPUT_DEFAULT_LIMIT, INDICATOR_OUTPUT_MAX_LIMIT } from '@aia/client-contract';
 import type { DrawnPoint, IndicatorDefinition, IndicatorRequest, IndicatorResult } from '@aia/indicators';
-import type { Bar, Instrument, Timeframe } from '@aia/shared-kernel';
+import type { Bar, BarTime, Instrument, Timeframe } from '@aia/shared-kernel';
 import { isTimeframe } from '@aia/shared-kernel';
 
 /** What runs indicators: the engine, and the forming bar it previews. */
 export interface IndicatorRunner {
   drawn(request: IndicatorRequest): Promise<IndicatorResult>;
   forming(instrument: Instrument, timeframe: Timeframe): Promise<Bar | undefined>;
+  /** Every closed bar in `[from, to]`, ascending: what a backtest (UI-06) runs on. Absent where backtests are not offered. */
+  range?(instrument: Instrument, timeframe: Timeframe, from: BarTime, to: BarTime): Promise<readonly Bar[]>;
 }
 
 export interface OutputsRequest {
