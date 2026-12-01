@@ -299,6 +299,17 @@ export function stepBacktest(
   return { config, trades, realised, position, pending, lastBar: bar };
 }
 
+/**
+ * Equity as of the last bar taken: initial capital plus closed profit plus the
+ * open position marked to that bar's close (TradingView's strategy.equity).
+ * Unrounded, and O(1), so a curve can be read bar by bar (UI-06).
+ */
+export function equityOf(state: BacktestState, instrument: Instrument): number {
+  const { position, lastBar, config, realised } = state;
+  if (position === undefined || lastBar === undefined) return config.initialCapital + realised;
+  return config.initialCapital + realised + openProfitAt(position, Number(formatScaled(lastBar.close, instrument.priceScale)));
+}
+
 /** Trades, the open position and totals, as of the last bar taken. */
 export function summarise(state: BacktestState, instrument: Instrument): BacktestResult {
   const { position, lastBar } = state;
