@@ -180,6 +180,12 @@ Settled choices the client may ask about.
 - **Caution, measured 2026-11-29:** Databento's default dataset (`EQUS.MINI`) is a multi-venue set, not the full US tape. For NVDA on 2026-11-24 it shows 16.9M shares against 356.0M on Massive (about 5%). Switching a stock to it changes its volume bars. A fuller dataset would need to be chosen and priced (`DATABENTO_DATASET`).
 - **Still open:** written redistribution terms from the chosen provider for a customer-facing chart, and a paid plan decision (OI-28).
 
+**D-16 · Backtesting dashboard: a panel beside the chart, one run at a time, on every plan** (2026-12-01, Sham; UI-06)
+- **What:** members can simulate an indicator's entries on past bars from a Backtest panel: pick instrument, timeframe, dates, indicator, starting capital, trade size, commission and direction; the platform runs the shared backtest engine on the bars their plan allows and shows the totals, the equity and drawdown curves and every trade, with each trade markable on the chart.
+- **Why:** the client asked for a dashboard that works as a simulator (2026-11-20). They also felt a top-level backtesting tab took too much space for something few members use, so it is a button and a panel, not a tab.
+- **Affects:** a new route `POST /backtests`, which agents can call too (read-only). A run reads at most 50,000 bars. Runs are not saved. Only indicators that draw `long` and `short` markers can be tested (today the simple moving average).
+- **Left for later (not decided):** comparing two runs or sweeping a setting, saving runs, and limiting backtests to some plans.
+
 ## Closed
 **F-01 · Local environment instead of AWS staging** (2026-11-13; updated 2026-11-16) · closed 2026-11-19 (M2-01)
 - **Was:** until AWS access arrived, everything ran and was tested on local stand-ins (MinIO for S3, Redis, DynamoDB Local), including the client demo on 2026-11-13.

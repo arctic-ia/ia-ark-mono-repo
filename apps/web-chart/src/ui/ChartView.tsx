@@ -4,7 +4,7 @@
 // server's output by IndicatorLayer (M3-05), as overlays on this chart. The
 // trader's drawings (UI-01) are KLineChart overlays kept by DrawingLayer.
 
-import type { InstrumentInfo } from '@aia/client-contract';
+import type { BacktestTradeView, InstrumentInfo } from '@aia/client-contract';
 import type { Timeframe } from '@aia/shared-kernel';
 import type { Chart } from 'klinecharts';
 import { dispose, init } from 'klinecharts';
@@ -19,6 +19,7 @@ import { ImportLayer } from '../chart/import-layer.js';
 import { IndicatorLayer } from '../chart/indicator-layer.js';
 import { registerOutputTemplate } from '../chart/output-template.js';
 import { periodOf } from '../chart/periods.js';
+import { TradeLayer } from '../chart/trade-layer.js';
 import { BarSeries } from '../data/bar-series.js';
 import type { SeriesEvent, SeriesStatus } from '../data/bar-series.js';
 import type { LiveConnection } from '../data/live-connection.js';
@@ -50,11 +51,13 @@ export interface ChartViewProps {
   readonly imported?: ShownImport | undefined;
   /** How the import matches the chart's bars; undefined while it is not on this chart. */
   readonly onImportReport?: (report: MatchReport | undefined) => void;
+  /** A backtest trade to mark on the chart (UI-06), or none. */
+  readonly trade?: BacktestTradeView | undefined;
 }
 
 const NONE: readonly ShownIndicator[] = [];
 
-export function ChartView({ client, live, instrument, timeframe, onStatus, indicators = NONE, onIndicatorError, drawings, onActivity, imported, onImportReport }: ChartViewProps) {
+export function ChartView({ client, live, instrument, timeframe, onStatus, indicators = NONE, onIndicatorError, drawings, onActivity, imported, onImportReport, trade }: ChartViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<Chart | null>(null);
   const layer = useRef<IndicatorLayer | null>(null);
@@ -67,6 +70,9 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
   const importReport = useRef(onImportReport);
   importReport.current = onImportReport;
   const importLayer = useRef<ImportLayer | null>(null);
+  const tradeLayer = useRef<TradeLayer | null>(null);
+  const shownTrade = useRef(trade);
+  shownTrade.current = trade;
 
   useEffect(() => {
     const element = container.current;
@@ -96,6 +102,8 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
       onError: (id, message) => indicatorError.current?.(id, message),
     });
     importLayer.current = new ImportLayer({ chart: () => chart.current ?? undefined, onReport: (r) => importReport.current?.(r) });
+    tradeLayer.current = new TradeLayer(() => chart.current ?? undefined);
+    tradeLayer.current.show(shownTrade.current);
     registerDrawingTemplates();
     drawings?.attach(created);
     window.__aiaChart = created;
@@ -108,6 +116,7 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
       layer.current = null;
       importLayer.current?.dispose();
       importLayer.current = null;
+      tradeLayer.current = null;
       feed.dispose();
       dispose(element);
       chart.current = null;
@@ -132,6 +141,10 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
   useEffect(() => {
     importLayer.current?.show({ instrument: symbol, timeframe, pricePrecision }, imported);
   }, [client, live, symbol, timeframe, pricePrecision, imported]);
+
+  useEffect(() => {
+    tradeLayer.current?.show(trade);
+  }, [client, live, trade]);
 
   return <div ref={container} className="chart" data-testid="chart" />;
 }

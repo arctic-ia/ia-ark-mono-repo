@@ -11,6 +11,8 @@
 import type {
   AccountInfo,
   ApiErrorBody,
+  BacktestRequest,
+  BacktestResponse,
   ChartPreferencesDto,
   HistoryResponse,
   IndicatorOutputsRequest,
@@ -81,6 +83,13 @@ export class PlatformClient {
   async indicatorOutputs(indicatorId: string, request: IndicatorOutputsRequest): Promise<IndicatorOutputsResponse> {
     const response = await this.send(`/indicators/${encodeURIComponent(indicatorId)}/outputs`, { method: 'POST', body: request });
     if (response.ok) return (await response.json()) as IndicatorOutputsResponse;
+    throw apiError(response.status, await readError(response));
+  }
+
+  /** A backtest run on the server (UI-06): trades, totals and the equity curve; the server checks the plan and the bounds. */
+  async backtest(request: BacktestRequest): Promise<BacktestResponse> {
+    const response = await this.send('/backtests', { method: 'POST', body: request });
+    if (response.ok) return (await response.json()) as BacktestResponse;
     throw apiError(response.status, await readError(response));
   }
 
