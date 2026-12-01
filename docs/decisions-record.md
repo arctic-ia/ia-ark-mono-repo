@@ -191,6 +191,12 @@ Settled choices the client may ask about.
 - **Affects:** a new route `POST /backtests`, which agents can call too (read-only). A run reads at most 50,000 bars. Runs are not saved. Only indicators that draw `long` and `short` markers can be tested (today the simple moving average).
 - **Left for later (not decided):** comparing two runs or sweeping a setting, saving runs, and limiting backtests to some plans.
 
+**D-17 · Stock history refreshes daily on AWS** (2026-12-01, Sham; M1-08b)
+- **What:** an AWS schedule runs the stock backfill once a day (05:30 UTC), so the stock bars in the chart stay within about two days of the market.
+- **Why:** stocks have no live feed until a paid Massive plan (OI-28), and backfill had been a one-off by hand. Without it the stock charts would stop at the last run.
+- **Affects:** one new scheduler role in AWS (the stack had exactly four task roles; the check now says four plus this one). It can only start the hydration task and pass its two roles. Each run costs a few Massive requests per stock, within the free plan's pace. It is not real time.
+- **Closes when:** a live stock stream replaces it for the stocks that have one (M1-07b, OI-28); the schedule can then be dropped or kept as a safety net.
+
 ## Closed
 **F-01 · Local environment instead of AWS staging** (2026-11-13; updated 2026-11-16) · closed 2026-11-19 (M2-01)
 - **Was:** until AWS access arrived, everything ran and was tested on local stand-ins (MinIO for S3, Redis, DynamoDB Local), including the client demo on 2026-11-13.

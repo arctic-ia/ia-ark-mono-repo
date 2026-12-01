@@ -97,16 +97,38 @@ describe('storage', () => {
 });
 
 describe('access', () => {
-  it('creates exactly the four task roles and no helper functions', () => {
+  it('creates exactly the four task roles, the stock refresh scheduler\'s role, and no helper functions', () => {
     const names = ofType('AWS::IAM::Role').map(([, r]) => r.Properties['RoleName']);
     expect(names.sort()).toEqual([
       'aia-dev-hydration-task-execution-role',
       'aia-dev-hydration-task-role',
       'aia-dev-platform-task-execution-role',
       'aia-dev-platform-task-role',
+      'aia-dev-stock-refresh-scheduler-role',
     ]);
     expect(ofType('AWS::Lambda::Function')).toEqual([]);
     expect(ofType('Custom::AWS')).toEqual([]);
+  });
+
+  it('refreshes the stocks daily with a scheduled hydration task, and the schedule may only start that task (D-17)', () => {
+    const [[, rule]] = ofType('AWS::Events::Rule');
+    expect(rule?.Properties['ScheduleExpression']).toBe('cron(30 5 * * ? *)');
+    const target = (rule?.Properties['Targets'] as { Input?: string; EcsParameters?: { TaskCount: number } }[])[0];
+    expect(target?.EcsParameters?.TaskCount).toBe(1);
+    const command = (JSON.parse(target?.Input ?? '{}') as { containerOverrides: { name: string; command: string[] }[] }).containerOverrides[0];
+    expect(command?.name).toBe('hydration');
+    expect(command?.command.slice(0, 2)).toEqual(['tsx', 'apps/hydration/src/backfill.ts']);
+    expect(command?.command.filter((c) => c === '--symbol')).toHaveLength(13);
+
+    const granted = statements('StockRefreshSchedulerRole');
+    expect(granted.flatMap(actions).sort()).toEqual(['ecs:RunTask', 'ecs:TagResource', 'iam:PassRole', 'iam:PassRole']);
+    // RunTask on the hydration task definition only; PassRole for its two roles only.
+    const runTask = granted.find((s) => actions(s).includes('ecs:RunTask'));
+    expect(runTask !== undefined && mentions(runTask, logicalId('HydrationTask', 'AWS::ECS::TaskDefinition'))).toBe(true);
+    const passed = granted.filter((s) => actions(s).includes('iam:PassRole'));
+    expect(passed.some((s) => mentions(s, logicalId('HydrationTaskRole', 'AWS::IAM::Role')))).toBe(true);
+    expect(passed.some((s) => mentions(s, logicalId('HydrationTaskExecutionRole', 'AWS::IAM::Role')))).toBe(true);
+    expect(JSON.stringify(granted)).not.toContain('Platform');
   });
 
   it('lets hydration write raw bars but never delete them', () => {

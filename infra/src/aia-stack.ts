@@ -6,7 +6,8 @@
 //
 // Raw bars are kept whatever happens to the stack (CLAUDE.md rule 3); cooked
 // bars and the users table are kept too. The stack creates no helper Lambda
-// functions, so it creates no IAM roles beyond the four task roles.
+// functions, so it creates no IAM roles beyond the four task roles and the
+// one that lets the daily stock refresh start its task (D-17).
 
 import { fileURLToPath } from 'node:url';
 
@@ -20,6 +21,8 @@ import { Platform } from 'aws-cdk-lib/aws-ecr-assets';
 import * as ecs from 'aws-cdk-lib/aws-ecs';
 import * as elasticache from 'aws-cdk-lib/aws-elasticache';
 import * as elbv2 from 'aws-cdk-lib/aws-elasticloadbalancingv2';
+import * as events from 'aws-cdk-lib/aws-events';
+import * as targets from 'aws-cdk-lib/aws-events-targets';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import * as s3 from 'aws-cdk-lib/aws-s3';
@@ -29,6 +32,7 @@ import type { Construct } from 'constructs';
 
 import { frameAncestors, frameAncestorsPolicy } from './embed.js';
 import type { AiaEnvironment } from './environments.js';
+import { refreshCommand, stockSymbols } from './stock-refresh.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PLATFORM_PORT = 8080;
@@ -219,6 +223,32 @@ export class AiaStack extends Stack {
       circuitBreaker: { rollback: true },
       minHealthyPercent: 0,
       maxHealthyPercent: 100,
+    });
+
+    // Daily stock refresh (M1-08b, decision record D-17): stocks have no live feed, so a scheduled
+    // one-off hydration task fetches the newly settled days from Massive and cooks them (backfill).
+    // The schedule's role may start this one task definition and pass its two roles, nothing else.
+    const refreshRole = new iam.Role(this, 'StockRefreshSchedulerRole', {
+      roleName: `${prefix}-stock-refresh-scheduler-role`,
+      assumedBy: new iam.ServicePrincipal('events.amazonaws.com'),
+      description: 'EventBridge: start the daily stock refresh (RunTask on the hydration task definition only)',
+    });
+    new events.Rule(this, 'StockRefresh', {
+      ruleName: `${prefix}-stock-refresh`,
+      description: 'Daily: fetch newly settled stock days from Massive and cook them',
+      schedule: events.Schedule.cron({ minute: '30', hour: '5' }),
+      targets: [
+        new targets.EcsTask({
+          cluster,
+          taskDefinition: hydrationTask,
+          taskCount: 1,
+          role: refreshRole,
+          subnetSelection: taskSubnets,
+          securityGroups: [hydrationSg],
+          assignPublicIp: !nat,
+          containerOverrides: [{ containerName: 'hydration', command: refreshCommand(stockSymbols()) }],
+        }),
+      ],
     });
 
     // The internal load balancer in front of the platform.
