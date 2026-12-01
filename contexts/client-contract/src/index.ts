@@ -38,3 +38,15 @@ export { INDICATOR_OUTPUT_DEFAULT_LIMIT, INDICATOR_OUTPUT_MAX_LIMIT } from './do
 export type { AccountInfo, SessionResponse } from './domain/auth.js';
 export type { UsageRecordView, UsageResponse } from './domain/usage.js';
 export type { ChartPreferencesDto } from './domain/preferences.js';
+export type {
+  BacktestDirections,
+  BacktestOpenView,
+  BacktestRequest,
+  BacktestResponse,
+  BacktestSettings,
+  BacktestSizing,
+  BacktestTotalsView,
+  BacktestTradeView,
+  EquityPointView,
+} from './domain/backtest.js';
+export { BACKTEST_MAX_BARS } from './domain/backtest.js';

@@ -41,7 +41,7 @@ import { auditedPrincipals, mountAudit } from './audit-hooks.js';
 import { mountAuthRoutes } from './auth-routes.js';
 import type { IndicatorRunner } from './indicator-outputs.js';
 import type { IndicatorCatalog } from './indicator-routes.js';
-import { mountIndicatorRoutes, mountOutputsRoute } from './indicator-routes.js';
+import { mountBacktestRoute, mountIndicatorRoutes, mountOutputsRoute } from './indicator-routes.js';
 import { mountMcpRoute } from './mcp-route.js';
 import { mountPreferencesRoute } from './preferences-route.js';
 import type { Limits } from './rate-limit.js';
@@ -172,6 +172,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
   mountMcpRoute(app, reads, principals, limits);
   if (deps.indicators !== undefined) mountIndicatorRoutes(app, deps.indicators, principals, limits);
   if (indicators !== undefined) mountOutputsRoute(app, reads, principals, limits);
+  if (indicators !== undefined) mountBacktestRoute(app, reads, principals, limits);
   if (deps.preferences !== undefined) mountPreferencesRoute(app, deps.preferences, principals, limits);
   if (deps.audit !== undefined) mountUsageRoute(app, deps.audit, principals, deps.access.agentKeys, limits);
 

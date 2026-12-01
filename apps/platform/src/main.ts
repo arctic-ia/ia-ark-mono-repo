@@ -122,6 +122,7 @@ async function main(): Promise<void> {
   const indicatorRunner: IndicatorRunner = {
     drawn: (request) => engine.drawn(request),
     forming: (instrument, timeframe) => indicatorBars.forming(instrument, timeframe),
+    range: (instrument, timeframe, from, to) => indicatorBars.closedRange(instrument, timeframe, from, to),
   };
   const audit = await auditLog(env);
   const app = await buildServer({ history, access, live, limits, catalog: data, indicators, indicatorRunner, audit, preferences, ...trustedProxies(env), now, logger: true });

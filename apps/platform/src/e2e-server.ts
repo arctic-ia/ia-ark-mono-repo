@@ -231,7 +231,7 @@ export async function startE2EServer(port: number, options: { readonly signIn?: 
     live,
     catalog: data,
     indicators,
-    indicatorRunner: { drawn: (r) => engine.drawn(r), forming: (i, t) => indicatorBars.forming(i, t) },
+    indicatorRunner: { drawn: (r) => engine.drawn(r), forming: (i, t) => indicatorBars.forming(i, t), range: (i, t, from, to) => indicatorBars.closedRange(i, t, from, to) },
     now: () => barTime(E2E_NOW),
     // Usage and audit records in memory (M4-04), so every route runs as on AWS.
     audit: new AuditLog({ store: new MemoryUsageRecordStore() }),

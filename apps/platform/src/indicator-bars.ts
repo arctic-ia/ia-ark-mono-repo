@@ -41,6 +41,13 @@ export class IndicatorBars implements IndicatorBarSourcePort {
     return this.withoutForming(instrument, timeframe, bars, now).slice(0, query.limit);
   }
 
+  /** Every closed bar in `[from, to]`, ascending (a backtest, UI-06): `to` is cut to now and the bar still forming is held back. */
+  async closedRange(instrument: Instrument, timeframe: Timeframe, from: BarTime, to: BarTime): Promise<readonly Bar[]> {
+    const now = this.deps.now();
+    const bars = await this.deps.data.bars(instrument, timeframe, from, to < now ? to : now);
+    return this.withoutForming(instrument, timeframe, bars, now);
+  }
+
   /** The newest stored bar if it is still forming, for the engine to preview. */
   async forming(instrument: Instrument, timeframe: Timeframe): Promise<Bar | undefined> {
     const now = this.deps.now();
