@@ -6,14 +6,17 @@
 
 import type { FeedPlan } from '@aia/hydration';
 import { RawMinuteSource, S3RawBarStore, liveProviderOf, rawProviderOf } from '@aia/hydration';
-import { S3CookedBarStore } from '@aia/market-data';
+import type { OneMinuteBarSourcePort } from '@aia/market-data';
+import { ALL_INSTRUMENTS, DisplayMinuteSource, S3CookedBarStore } from '@aia/market-data';
+import { nyseCalendar } from '@aia/shared-kernel';
 
 
 export interface Stores {
   readonly endpoint: string;
   readonly raw: S3RawBarStore;
   readonly cooked: S3CookedBarStore;
-  readonly minutes: RawMinuteSource;
+  /** Raw minutes as bars are built from them: display precision, regular hours (M1-08b). */
+  readonly minutes: OneMinuteBarSourcePort;
 }
 
 /** Raw files are keyed by provider; the feed plan says which one per day. */
@@ -49,7 +52,7 @@ export function localStores(
   const s3 = s3Config(env);
   const raw = new S3RawBarStore({ ...s3, bucket: env['AIA_RAW_BUCKET'] ?? 'aia-raw' });
   const cooked = new S3CookedBarStore({ ...s3, bucket: env['AIA_COOKED_BUCKET'] ?? 'aia-cooked' });
-  const minutes = new RawMinuteSource(raw, rawProviderOf(plan), liveProviderOf(plan));
+  const minutes = new DisplayMinuteSource(new RawMinuteSource(raw, rawProviderOf(plan), liveProviderOf(plan)), ALL_INSTRUMENTS, nyseCalendar());
   return { endpoint, raw, cooked, minutes };
 }
 

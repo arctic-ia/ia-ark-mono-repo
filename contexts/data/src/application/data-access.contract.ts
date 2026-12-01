@@ -49,8 +49,9 @@ export function dataAccessContract(name: string, make: ContractFactory): void {
       const { data } = await open();
       expect(data.instruments.map((i) => i.symbol)).toContain('BTCUSD');
       expect(data.whyNotServed(BTCUSD, '5m')).toBeUndefined();
-      expect(data.whyNotServed(NVDA, '1D')).toEqual(expect.any(String));
-      expect(data.whyNotServed(NVDA, '1m')).toEqual(expect.any(String));
+      // Stocks are served at every timeframe since M1-08b.
+      expect(data.whyNotServed(NVDA, '1D')).toBeUndefined();
+      expect(data.whyNotServed(NVDA, '1m')).toBeUndefined();
     });
 
     it('gives ranges equal to a roll-up of the 1-minute bars, for every timeframe', async () => {

@@ -10,11 +10,16 @@ import { MemoryAccountStore, MemorySessionStore, accessFromEnv } from '@aia/acce
 import type { InstrumentsResponse } from '@aia/client-contract';
 import { BTCUSD, ETHUSD, MemoryDataLayer, NVDA } from '@aia/data';
 import { HistoryQuery } from '@aia/serving';
+import type { Instrument } from '@aia/shared-kernel';
 import { barTime } from '@aia/shared-kernel';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { buildServer } from './server.js';
+
+/** The refusal path (409 timeframe_not_served) is tested with NVDA withheld by the test's own data layer: since M1-08b no real instrument is refused. */
+const withheld = (instrument: Instrument): string | undefined => (instrument.symbol === 'NVDA' ? 'withheld in this test' : undefined);
+
 
 const T0 = 1_762_800_000;
 
@@ -37,7 +42,7 @@ afterEach(async () => {
 
 async function start(): Promise<FastifyInstance> {
   const access = accessFromEnv({ AIA_PLANS: plansPath }, { accounts: new MemoryAccountStore(), sessions: new MemorySessionStore() });
-  const data = new MemoryDataLayer({ instruments: [BTCUSD, ETHUSD, NVDA], earliest: barTime(T0) });
+  const data = new MemoryDataLayer({ instruments: [BTCUSD, ETHUSD, NVDA], earliest: barTime(T0), refuse: withheld });
   app = await buildServer({ history: new HistoryQuery({ data }), access, catalog: data, now: () => barTime(T0) });
   return app;
 }

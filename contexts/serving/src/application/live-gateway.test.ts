@@ -47,8 +47,11 @@ let flush: () => void = () => {};
 let gateway: LiveGateway;
 let announcer: Announcer;
 
+/** The refusal path (409 timeframe_not_served) is tested with NVDA withheld by the test's own data layer: since M1-08b no real instrument is refused. */
+const withheld = (instrument: Instrument): string | undefined => (instrument.symbol === 'NVDA' ? 'withheld in this test' : undefined);
+
 function setup(options = {}, instruments: readonly Instrument[] = [BTCUSD, ETHUSD, NVDA]) {
-  const data = new MemoryDataLayer({ instruments });
+  const data = new MemoryDataLayer({ instruments, refuse: withheld });
   gateway = new LiveGateway({
     data,
     every: (_ms, run) => {

@@ -11,7 +11,9 @@ import { HistoryQuery } from './history-query.js';
 const T0 = barTime(1_762_800_000);
 const asked: Array<{ symbol: string; timeframe: Timeframe; query: PageQuery }> = [];
 // What is served comes from the data layer's own rules.
-const layer = new MemoryDataLayer({ instruments: [BTCUSD, NVDA] });
+/** The refusal path (409 timeframe_not_served) is tested with NVDA withheld by the test's own data layer: since M1-08b no real instrument is refused. */
+const withheld = (instrument: Instrument): string | undefined => (instrument.symbol === 'NVDA' ? 'withheld in this test' : undefined);
+const layer = new MemoryDataLayer({ instruments: [BTCUSD, NVDA], refuse: withheld });
 
 function query(page: BarsPage = { bars: [], next: null }): HistoryQuery {
   asked.length = 0;
@@ -75,7 +77,7 @@ describe('HistoryQuery.parse', () => {
     });
   });
 
-  it('refuses stocks and calendar timeframes until M1-08', () => {
+  it('refuses a pair the data layer withholds with timeframe_not_served', () => {
     expect(errorOf({ instrument: 'NVDA', tf: '5m' })?.code).toBe('timeframe_not_served');
     expect(errorOf({ instrument: 'NVDA', tf: '1D' })?.code).toBe('timeframe_not_served');
   });

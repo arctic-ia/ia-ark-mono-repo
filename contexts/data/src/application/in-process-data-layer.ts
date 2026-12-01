@@ -27,6 +27,8 @@ export interface InProcessDataLayerDeps {
   readonly cache: RecentBarsCachePort;
   readonly bus: Pick<LiveBarsBusPort, 'subscribe' | 'close'>;
   readonly calendar?: MarketCalendar;
+  /** Withholds an instrument and timeframe the layer would otherwise serve, with the reason (tests; a deployment holding a pair back). */
+  readonly refuse?: (instrument: Instrument, timeframe: Timeframe) => string | undefined;
   /** Epoch milliseconds. */
   readonly nowMs: () => number;
   /** Anything else to close with the layer (for example the cache's connection). */
@@ -54,7 +56,7 @@ export class InProcessDataLayer implements DataAccess {
   }
 
   whyNotServed(instrument: Instrument, timeframe: Timeframe): string | undefined {
-    return whyNotServed(instrument, timeframe);
+    return this.deps.refuse?.(instrument, timeframe) ?? whyNotServed(instrument, timeframe);
   }
 
   page(instrument: Instrument, timeframe: Timeframe, query: PageQuery): Promise<BarsPage> {

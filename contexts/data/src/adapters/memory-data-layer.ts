@@ -28,6 +28,8 @@ export interface MemoryDataLayerOptions {
   /** Where history starts, for every instrument. Default 1990-01-01. */
   readonly earliest?: BarTime;
   readonly nowMs?: () => number;
+  /** Withholds a pair with a reason, as a deployment could; the default serves everything the rules allow. */
+  readonly refuse?: (instrument: Instrument, timeframe: Timeframe) => string | undefined;
 }
 
 /** Publishes live updates on the layer's bus, as one hydration process (publisher) would. */
@@ -55,6 +57,7 @@ export class MemoryDataLayer extends InProcessDataLayer {
       cache: new MemoryRecentBarsCache(),
       bus,
       nowMs: options.nowMs ?? (() => 0),
+      ...(options.refuse === undefined ? {} : { refuse: options.refuse }),
     });
     this.announceOn = bus;
   }

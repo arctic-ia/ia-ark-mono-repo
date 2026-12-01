@@ -12,6 +12,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { BTCUSD, ETHUSD, MemoryDataLayer, NVDA } from '@aia/data';
 import { IndicatorEngine, IndicatorRegistry, MemoryIndicatorOutputCache } from '@aia/indicators';
 import { HistoryQuery } from '@aia/serving';
+import type { Instrument } from '@aia/shared-kernel';
 import { barTime } from '@aia/shared-kernel';
 import type { FastifyInstance } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -19,6 +20,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { IndicatorBars } from './indicator-bars.js';
 import { buildServer } from './server.js';
 import { settingsDemo } from './settings-demo-indicator.js';
+
+/** The refusal path (409 timeframe_not_served) is tested with NVDA withheld by the test's own data layer: since M1-08b no real instrument is refused. */
+const withheld = (instrument: Instrument): string | undefined => (instrument.symbol === 'NVDA' ? 'withheld in this test' : undefined);
+
 
 const T0 = 1_762_800_000;
 const PASSWORD = 'correct horse battery';
@@ -47,7 +52,7 @@ afterEach(async () => {
 });
 
 async function start(options: { readsPerMinute?: number } = {}) {
-  const data = new MemoryDataLayer({ instruments: [BTCUSD, ETHUSD, NVDA], earliest: barTime(T0) });
+  const data = new MemoryDataLayer({ instruments: [BTCUSD, ETHUSD, NVDA], earliest: barTime(T0), refuse: withheld });
   const history = new HistoryQuery({ data });
   const rule = { limit: options.readsPerMinute ?? 1_000, windowSeconds: 60 };
   const limits = new RateLimiter({
