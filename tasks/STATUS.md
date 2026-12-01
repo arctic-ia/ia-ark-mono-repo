@@ -64,7 +64,7 @@ Updated by Claude at the start and end of each task (`/start-task`, `/handoff`) 
 | UI-01 | Drawing tools panel (client UI feedback) | done | #116 | #117 |
 | UI-02 | Data freshness badge (client UI feedback) | done | #120 | #122 |
 | UI-03 | Import from TradingView: chart data and watchlists (client UI feedback) | done | #121 | #122 |
-| UI-06 | Backtesting dashboard and simulator (client feedback 2026-11-20) | in progress | #145 |  |
+| UI-06 | Backtesting dashboard and simulator (client feedback 2026-11-20) | in review | #145 | #162 |
 | UI-07 | Settings page feature list (client feedback 2026-11-20) | todo | #146 |  |
 | UI-08 | Readable markers when several signal components are on (client feedback 2026-11-20) | todo | #147 |  |
 | UI-09 | Labels on horizontal lines (client feedback 2026-11-20) | todo | #148 |  |
