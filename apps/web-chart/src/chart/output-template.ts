@@ -29,9 +29,12 @@ export function registerOutputTemplate(): void {
     draw: ({ ctx, chart, indicator, xAxis, yAxis }) => {
       const { from, to } = chart.getVisibleRange();
       const bars = chart.getDataList().slice(Math.max(0, from), to);
-      // Markers of every indicator on the chart stack together (marker-stacks.ts), so this one
+      // Markers of every indicator on this chart stack together (marker-stacks.ts), so this one
       // sees where the others' markers sit; the order is the order the indicators were added.
+      // Other charts of a multi-chart layout (UI-21) keep their own points under their own ids.
+      const here = new Set(chart.getIndicators({ name: OUTPUT_TEMPLATE }).map((i) => i.id));
       const all = [...overlayPoints.entries()]
+        .filter(([id]) => here.has(id))
         .sort(([a], [b]) => (overlayOrder.get(a) ?? 0) - (overlayOrder.get(b) ?? 0))
         .flatMap(([id, data]) => overlayMarkers(bars, data).map((m) => ({ id, ...m })));
       const offsets = stackOffsets(all.map((m) => ({ timestamp: m.timestamp, side: m.marker.side, labelled: m.marker.text !== undefined })));

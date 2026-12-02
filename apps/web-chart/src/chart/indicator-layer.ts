@@ -41,6 +41,8 @@ export interface IndicatorLayerDeps {
   readonly onError?: (indicatorId: string, message: string | undefined) => void;
   /** Starts a repeating timer; returns its stop. Tests drive it by hand. */
   readonly every?: (ms: number, run: () => void) => () => void;
+  /** Tells this chart's indicators from another chart's (UI-21: the points are kept by chart indicator id). */
+  readonly scope?: string;
 }
 
 /** How often the chart's newest bar is looked at, and how often the forming point is refreshed. */
@@ -102,7 +104,7 @@ export class IndicatorLayer {
       const entry = this.entries.get(shown.id);
       if (entry === undefined) {
         const chartId = chart.createIndicator(
-          { name: OUTPUT_TEMPLATE, id: `aia-${shown.id}`, paneId: 'candle_pane', precision: target.pricePrecision, ...legend(shown), figures: [], extendData: ++this.revision },
+          { name: OUTPUT_TEMPLATE, id: this.deps.scope === undefined ? `aia-${shown.id}` : `aia-${this.deps.scope}-${shown.id}`, paneId: 'candle_pane', precision: target.pricePrecision, ...legend(shown), figures: [], extendData: ++this.revision },
           true,
         );
         if (chartId === null) continue;

@@ -80,4 +80,22 @@ describe.each(stores)('%s preferences store', (name, make) => {
     await s.put(account(4), { instrument: 'ETHUSD' });
     expect(await s.get(account(4))).toEqual({ instrument: 'ETHUSD' });
   });
+
+  it.skipIf(store === undefined)('reads back a multi-chart layout, and drops it when a later save has none (UI-21)', async () => {
+    const s = store as PreferencesStorePort;
+    const layout = {
+      kind: 'two-wide' as const,
+      panes: [
+        { instrument: 'BTCUSD', timeframe: '1h' as const },
+        { instrument: 'ETHUSD', timeframe: '5m' as const },
+      ],
+      active: 1,
+      linkInstrument: true,
+      linkCrosshair: false,
+    };
+    await s.put(account(5), { instrument: 'ETHUSD', timeframe: '5m', layout });
+    expect(await s.get(account(5))).toEqual({ instrument: 'ETHUSD', timeframe: '5m', layout });
+    await s.put(account(5), { instrument: 'ETHUSD', timeframe: '5m' });
+    expect(await s.get(account(5))).toEqual({ instrument: 'ETHUSD', timeframe: '5m' });
+  });
 });

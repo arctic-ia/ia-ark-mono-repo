@@ -79,4 +79,4 @@ Updated by Claude at the start and end of each task (`/start-task`, `/handoff`) 
 | UI-18 | Alerts foundation (client feedback 2026-11-20) | todo | #157 |  |
 | UI-19 | Alert webhooks (client feedback 2026-11-20) | todo | #158 |  |
 | UI-20 | Alerts on indicator values and signals (client feedback 2026-11-20) | todo | #159 |  |
-| UI-21 | Multi-chart layout (client feedback 2026-11-20) | todo | #160 |  |
+| UI-21 | Multi-chart layout (client feedback 2026-11-20) | in review | #160 |  |

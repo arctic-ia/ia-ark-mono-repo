@@ -2,7 +2,7 @@
 // users table (`aia-<env>-users` on AWS, `aia-users` locally), beside the
 // account's own items, so one read by key loads them:
 //
-//   ACCOUNT#<id> / PREFS    instrument?, timeframe?, theme?
+//   ACCOUNT#<id> / PREFS    instrument?, timeframe?, theme?, layout? (UI-21: JSON text)
 //
 // The table and its client are passed in; access creates the table locally
 // and CDK on AWS.
@@ -15,6 +15,8 @@ import type { ChartPreferences } from '../domain/chart-preferences.js';
 import { parsePreferences } from '../domain/chart-preferences.js';
 
 const FIELDS = ['instrument', 'timeframe', 'theme'] as const;
+/** The layout is stored as JSON text, so no new attribute type or permission is needed. */
+const LAYOUT = 'layout';
 
 const key = (accountId: string): Record<string, AttributeValue> => ({ pk: { S: `ACCOUNT#${accountId}` }, sk: { S: 'PREFS' } });
 
@@ -33,9 +35,13 @@ export class DynamoPreferencesStore implements PreferencesStorePort {
       const value = item[name]?.S;
       if (value !== undefined) fields[name] = value;
     }
+    const layout = item[LAYOUT]?.S;
     // Read back through the same check, so a value no longer valid is dropped, not served.
-    const parsed = parsePreferences(fields);
-    return parsed.ok ? parsed.value : {};
+    const parsed = parsePreferences({ ...fields, ...(layout === undefined ? {} : { layout: safeJson(layout) }) });
+    if (parsed.ok) return parsed.value;
+    // A layout that no longer parses must not hide the instrument and timeframe saved beside it.
+    const plain = parsePreferences(fields);
+    return plain.ok ? plain.value : {};
   }
 
   async put(accountId: string, preferences: ChartPreferences): Promise<void> {
@@ -44,6 +50,15 @@ export class DynamoPreferencesStore implements PreferencesStorePort {
       const value = preferences[name];
       if (value !== undefined) item[name] = { S: value };
     }
+    if (preferences.layout !== undefined) item[LAYOUT] = { S: JSON.stringify(preferences.layout) };
     await this.client.send(new PutItemCommand({ TableName: this.table, Item: item }));
+  }
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
   }
 }

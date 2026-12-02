@@ -26,4 +26,32 @@ describe('parsePreferences', () => {
     expect(parsePreferences({ timeframe: '1d' }).ok).toBe(false);
     expect(parsePreferences({ theme: 'blue' }).ok).toBe(false);
   });
+
+  describe('layout (UI-21)', () => {
+    const pane = (instrument: string, timeframe: string) => ({ instrument, timeframe });
+    const four = { kind: 'four', panes: [pane('BTCUSD', '1h'), pane('ETHUSD', '5m'), pane('NVDA', '1D'), pane('TSLA', '1W')], active: 2, linkInstrument: false, linkCrosshair: true };
+
+    it('accepts a layout with exactly its panes, beside the plain fields', () => {
+      expect(parsePreferences({ instrument: 'NVDA', timeframe: '1D', layout: four })).toEqual({ ok: true, value: { layout: four, instrument: 'NVDA', timeframe: '1D' } });
+      const single = { kind: 'single', panes: [pane('BTCUSD', '1m')], active: 0, linkInstrument: false, linkCrosshair: false };
+      expect(parsePreferences({ layout: single }).ok).toBe(true);
+    });
+
+    it('refuses a wrong number of panes, a bad active index, unknown fields and malformed panes', () => {
+      const bad = (layout: unknown) => parsePreferences({ layout }).ok;
+      expect(bad({ ...four, panes: four.panes.slice(0, 3) })).toBe(false);
+      expect(bad({ ...four, kind: 'two-wide' })).toBe(false);
+      expect(bad({ ...four, kind: 'six' })).toBe(false);
+      expect(bad({ ...four, active: 4 })).toBe(false);
+      expect(bad({ ...four, active: -1 })).toBe(false);
+      expect(bad({ ...four, active: 1.5 })).toBe(false);
+      expect(bad({ ...four, linkCrosshair: 'yes' })).toBe(false);
+      expect(bad({ ...four, extra: 1 })).toBe(false);
+      expect(bad({ ...four, panes: [pane('BTCUSD', '2h'), pane('A', '1m'), pane('B', '1m'), pane('C', '1m')] })).toBe(false);
+      expect(bad({ ...four, panes: [{ instrument: 'BTC USD', timeframe: '1h' }, pane('A', '1m'), pane('B', '1m'), pane('C', '1m')] })).toBe(false);
+      expect(bad({ ...four, panes: [{ ...pane('BTCUSD', '1h'), x: 1 }, pane('A', '1m'), pane('B', '1m'), pane('C', '1m')] })).toBe(false);
+      expect(bad('four')).toBe(false);
+      expect(bad(null)).toBe(false);
+    });
+  });
 });

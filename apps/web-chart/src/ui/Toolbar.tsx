@@ -8,6 +8,8 @@ import type { Timeframe } from '@aia/shared-kernel';
 
 import type { ChartType } from '../chart/chart-type.js';
 import { CHART_TYPES } from '../chart/chart-type.js';
+import type { LayoutKind, LayoutState } from '../chart/layout.js';
+import { LAYOUT_KINDS } from '../chart/layout.js';
 import type { Session } from './AuthGate.js';
 
 export interface ToolbarProps {
@@ -31,9 +33,14 @@ export interface ToolbarProps {
   /** Candles, line or Heikin Ashi (UI-11). */
   readonly chartType?: ChartType;
   readonly onChartType?: (type: ChartType) => void;
+  /** The charts on screen (UI-21) and how to change them; left out in an embed. */
+  readonly layout?: LayoutState;
+  readonly onLayout?: (kind: LayoutKind) => void;
+  readonly onLinkInstrument?: (on: boolean) => void;
+  readonly onLinkCrosshair?: (on: boolean) => void;
 }
 
-export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTimeframe, indicators = [], onIndicator, session, onImport, onBacktest, backtestOpen = false, onFeatures, chartType, onChartType }: ToolbarProps) {
+export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTimeframe, indicators = [], onIndicator, session, onImport, onBacktest, backtestOpen = false, onFeatures, chartType, onChartType, layout, onLayout, onLinkInstrument, onLinkCrosshair }: ToolbarProps) {
   return (
     <div className="toolbar">
       <select aria-label="Instrument" data-testid="instrument" value={instrument.symbol} onChange={(e) => onInstrument(e.target.value)}>
@@ -62,6 +69,25 @@ export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTi
           );
         })}
       </div>
+      {layout !== undefined && onLayout !== undefined && (
+        <select aria-label="Layout" data-testid="layout" value={layout.kind} onChange={(e) => onLayout(e.target.value as LayoutKind)}>
+          {LAYOUT_KINDS.map((k) => (
+            <option key={k.kind} value={k.kind}>
+              {k.label}
+            </option>
+          ))}
+        </select>
+      )}
+      {layout !== undefined && layout.kind !== 'single' && (
+        <>
+          <label className="link-toggle">
+            <input type="checkbox" data-testid="link-instrument" checked={layout.linkInstrument} onChange={(e) => onLinkInstrument?.(e.target.checked)} /> Same instrument
+          </label>
+          <label className="link-toggle">
+            <input type="checkbox" data-testid="link-crosshair" checked={layout.linkCrosshair} onChange={(e) => onLinkCrosshair?.(e.target.checked)} /> Shared crosshair
+          </label>
+        </>
+      )}
       {chartType !== undefined && onChartType !== undefined && (
         <select aria-label="Chart type" data-testid="chart-type" value={chartType} onChange={(e) => onChartType(e.target.value as ChartType)}>
           {CHART_TYPES.map((t) => (

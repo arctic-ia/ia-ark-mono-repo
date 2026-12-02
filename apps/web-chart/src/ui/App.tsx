@@ -12,6 +12,10 @@
 // trade is marked on the chart, which moves to that run's instrument and timeframe.
 // Preferences (M2-13): the chart opens on the instrument and timeframe saved
 // for the account, and saves each new choice on the server.
+// Several charts (UI-21): a layout of 1, 2 or 4 panes, each with its own instrument and
+// timeframe; the toolbar drives the active pane (click a pane to make it active). Two
+// optional links: one instrument for all panes, and a shared crosshair. The layout is saved
+// with the preferences; the instrument and timeframe saved beside it are the active pane's.
 // Embedded (M2-11): `?embed=1` keeps only the pickers, the chart and the
 // status line; `?symbol=` and `?timeframe=` choose what it opens on.
 
@@ -22,6 +26,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import type { ChartType } from '../chart/chart-type.js';
 import { ChartTypeStore } from '../chart/chart-type.js';
 import { DrawingLayer } from '../chart/drawing-layer.js';
+import type { LayoutKind, LayoutState } from '../chart/layout.js';
+import { activate, changeKind, setInstrument, setLinkCrosshair, setLinkInstrument, setTimeframe as setPaneTimeframe, startingLayout, toSaved } from '../chart/layout.js';
 import { DrawingStore, browserStorage } from '../chart/drawing-store.js';
 import { toolByName } from '../chart/drawing-tools.js';
 import type { ShownImport } from '../chart/import-layer.js';
@@ -45,7 +51,6 @@ import { NoteDialog } from './NoteDialog.js';
 import { WatchlistPanel } from './WatchlistPanel.js';
 import { SettingsDialog } from './SettingsDialog.js';
 import type { EmbedOptions } from './embed-options.js';
-import { defaultTimeframe, startingChoice } from './starting-choice.js';
 import { Toolbar } from './Toolbar.js';
 
 /** The live connection's state, for useSyncExternalStore. */
@@ -91,29 +96,46 @@ function reportText(report: MatchReport | undefined, precision: number): string 
   return `${head} · first difference ${utcMinute(d.time)} UTC, ${d.field} ${fmt(d.ours)} here vs ${fmt(d.theirs)}`;
 }
 
+/** The most charts a layout shows. */
+const MAX_PANES = 4;
+
 /** How long the chart waits after the last change before saving preferences. */
 const SAVE_AFTER_MS = 1_000;
+
+/** What is saved: the layout and the active pane. An embedded chart keeps the saved layout as it was. */
+function savedOf(layout: LayoutState, theme: ChartPreferencesDto['theme'], compact: boolean, keep: ChartPreferencesDto['layout']): ChartPreferencesDto {
+  const body = toSaved(layout, theme);
+  return compact && keep !== undefined ? { ...body, layout: keep } : body;
+}
 
 export function App({ client, live, connection, session, embed }: AppProps) {
   const compact = embed?.compact === true;
   const [instruments, setInstruments] = useState<readonly InstrumentInfo[]>();
   const [failure, setFailure] = useState<string>();
-  const [symbol, setSymbol] = useState<string>();
-  const [timeframe, setTimeframe] = useState<Timeframe>();
-  const [status, setStatus] = useState<SeriesStatus>({ state: 'loading' });
+  const [layout, setLayout] = useState<LayoutState>();
+  const [statuses, setStatuses] = useState<readonly SeriesStatus[]>([]);
+  /** The bar time (ms) the mouse is over in a pane while the crosshair link is on, and which pane it is. */
+  const [crosshair, setCrosshair] = useState<{ readonly pane: number; readonly at: number } | undefined>();
+  const active = layout?.active ?? 0;
+  const symbol = layout?.panes[active]?.symbol;
+  const timeframe = layout?.panes[active]?.timeframe;
+  const status = statuses[active] ?? { state: 'loading' as const };
   const state = useSyncExternalStore(connection.subscribe, connection.get);
   const [indicators, setIndicators] = useState<IndicatorsResponse['indicators']>([]);
   const [applied, setApplied] = useState<Readonly<Record<string, SettingsAccepted>>>({});
   const [editing, setEditing] = useState<IndicatorSettingsDialog>();
   const [indicatorErrors, setIndicatorErrors] = useState<Readonly<Record<string, string>>>({});
-  const [note, setNote] = useState<{ readonly id: string; readonly text: string; readonly isNew: boolean; readonly kind: 'note' | 'label' }>();
+  const [note, setNote] = useState<{ readonly id: string; readonly text: string; readonly isNew: boolean; readonly pane: number; readonly kind: 'note' | 'label' }>();
   const owner = session?.account.id ?? 'local';
-  const drawings = useMemo(
-    () => new DrawingLayer({ store: new DrawingStore(browserStorage, owner), onNote: (id, text, isNew, kind) => setNote({ id, text, isNew, kind }) }),
+  // One set of drawings per pane (UI-21); the panel and the keys work on the active pane's.
+  const layers = useMemo(
+    () => Array.from({ length: MAX_PANES }, (_, pane) => new DrawingLayer({ store: new DrawingStore(browserStorage, owner), onNote: (id, text, isNew, kind) => setNote({ id, text, isNew, kind, pane }) })),
     [owner],
   );
+  const drawings = layers[active] ?? (layers[0] as DrawingLayer);
   const drawing = useSyncExternalStore(drawings.subscribe, drawings.get);
-  const freshness = useMemo(() => new FreshnessTracker(), []);
+  const trackers = useMemo(() => Array.from({ length: MAX_PANES }, () => new FreshnessTracker()), []);
+  const freshness = trackers[active] ?? (trackers[0] as FreshnessTracker);
   const chartTypes = useMemo(() => new ChartTypeStore(browserStorage, owner), [owner]);
   const [chartType, setChartType] = useState<ChartType>(() => chartTypes.load());
   useEffect(() => setChartType(chartTypes.load()), [chartTypes]);
@@ -129,8 +151,10 @@ export function App({ client, live, connection, session, embed }: AppProps) {
   const [backtestRun, setBacktestRun] = useState<{ readonly result: BacktestResponse; readonly index: number }>();
   /** The saved theme, kept as it is until the chart has themes (M2-12). */
   const theme = useRef<ChartPreferencesDto['theme']>(undefined);
-  /** The instrument and timeframe last saved or loaded, so they are not saved again. */
+  /** What was last saved or loaded, so it is not saved again. */
   const lastSaved = useRef<string | undefined>(undefined);
+  /** The saved layout as loaded: an embedded chart (one chart) saves it back unchanged. */
+  const loadedLayout = useRef<ChartPreferencesDto['layout']>(undefined);
   const shown = useMemo<readonly ShownIndicator[]>(() => Object.values(applied).map((a) => ({ id: a.indicatorId, settings: a.settings })), [applied]);
 
   useEffect(() => {
@@ -154,11 +178,13 @@ export function App({ client, live, connection, session, embed }: AppProps) {
         if (!current) return;
         setInstruments(list);
         theme.current = preferences.theme;
-        const choice = startingChoice(list, preferences, embed?.requested);
-        if (choice !== undefined) {
-          lastSaved.current = `${choice.symbol}/${choice.timeframe ?? ''}`;
-          setSymbol(choice.symbol);
-          setTimeframe(choice.timeframe);
+        loadedLayout.current = preferences.layout;
+        const start = startingLayout(list, preferences, embed?.requested);
+        if (start !== undefined) {
+          // An embedded chart shows one chart, whatever was saved.
+          const opened = compact ? changeKind(start, 'single') : start;
+          lastSaved.current = JSON.stringify(savedOf(opened, theme.current, compact, loadedLayout.current));
+          setLayout(opened);
         }
       },
       (error: unknown) => current && setFailure(error instanceof Error ? error.message : 'could not reach the server'),
@@ -170,15 +196,16 @@ export function App({ client, live, connection, session, embed }: AppProps) {
 
   // Each new choice is saved once the trader pauses; a failed save never stops the chart.
   useEffect(() => {
-    if (symbol === undefined || timeframe === undefined || lastSaved.current === `${symbol}/${timeframe}`) return undefined;
+    if (layout === undefined) return undefined;
+    const body = savedOf(layout, theme.current, compact, loadedLayout.current);
+    const text = JSON.stringify(body);
+    if (lastSaved.current === text) return undefined;
     const timer = setTimeout(() => {
-      lastSaved.current = `${symbol}/${timeframe}`;
-      client
-        .savePreferences({ instrument: symbol, timeframe, ...(theme.current === undefined ? {} : { theme: theme.current }) })
-        .catch((error: unknown) => console.warn(`preferences not saved: ${error instanceof Error ? error.message : String(error)}`));
+      lastSaved.current = text;
+      client.savePreferences(body).catch((error: unknown) => console.warn(`preferences not saved: ${error instanceof Error ? error.message : String(error)}`));
     }, SAVE_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [client, symbol, timeframe]);
+  }, [client, layout, compact]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -194,17 +221,33 @@ export function App({ client, live, connection, session, embed }: AppProps) {
     return () => document.removeEventListener('keydown', onKey);
   }, [drawings]);
 
-  // Another instrument or timeframe: the badge waits for its data.
-  useEffect(() => freshness.reset(), [freshness, symbol, timeframe]);
+  // Another instrument or timeframe in a pane: its badge waits for its data.
+  const shownKeys = useRef<readonly string[]>([]);
+  useEffect(() => {
+    layout?.panes.forEach((pane, i) => {
+      const key = `${pane.symbol}/${pane.timeframe}`;
+      if (shownKeys.current[i] === key) return;
+      shownKeys.current = Object.assign([...shownKeys.current], { [i]: key });
+      trackers[i]?.reset();
+    });
+  }, [trackers, layout]);
 
   const instrument = instruments?.find((i) => i.symbol === symbol);
 
+  /** The active pane shows this instrument (with this timeframe, if the instrument has it); with the link on, every pane's instrument changes. */
+  const showOnActive = (chosen: InstrumentInfo, wanted?: Timeframe) =>
+    setLayout((l) => {
+      if (l === undefined) return l;
+      const moved = setInstrument(l, l.active, chosen);
+      return wanted !== undefined && chosen.included.includes(wanted) ? setPaneTimeframe(moved, l.active, wanted) : moved;
+    });
+
   const chooseInstrument = (next: string) => {
     const chosen = instruments?.find((i) => i.symbol === next);
-    if (chosen === undefined) return;
-    setSymbol(next);
-    if (timeframe === undefined || !chosen.included.includes(timeframe)) setTimeframe(defaultTimeframe(chosen));
+    if (chosen !== undefined) showOnActive(chosen);
   };
+
+  const chooseLayout = (kind: LayoutKind) => setLayout((l) => (l === undefined ? l : changeKind(l, kind)));
 
   const importFile = async (file: File) => {
     setImportError(undefined);
@@ -230,13 +273,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
       return;
     }
     setImported({ data: value, instrument: info.symbol, timeframe: value.timeframe });
-    if (value.timeframe !== undefined && info.included.includes(value.timeframe)) {
-      setSymbol(info.symbol);
-      setTimeframe(value.timeframe);
-    } else if (info.included.length > 0) {
-      setSymbol(info.symbol);
-      if (timeframe === undefined || !info.included.includes(timeframe)) setTimeframe(defaultTimeframe(info));
-    }
+    if (info.included.length > 0) showOnActive(info, value.timeframe);
   };
 
   /** A trade was clicked in the backtest panel: show its instrument and timeframe on the chart, with the trade marked. */
@@ -246,10 +283,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
       return;
     }
     const info = instruments?.find((i) => i.symbol === result.instrument);
-    if (info !== undefined && info.included.length > 0) {
-      setSymbol(info.symbol);
-      if (info.included.includes(result.timeframe as Timeframe)) setTimeframe(result.timeframe as Timeframe);
-    }
+    if (info !== undefined && info.included.length > 0) showOnActive(info, result.timeframe as Timeframe);
     setBacktestRun({ result, index });
   };
 
@@ -274,7 +308,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
 
   if (failure !== undefined) return <p className="message" role="alert">{failure}</p>;
   if (instruments === undefined) return <p className="message">Loading…</p>;
-  if (instrument === undefined || timeframe === undefined) return <p className="message">No instrument is available on your plan.</p>;
+  if (layout === undefined || instrument === undefined || timeframe === undefined) return <p className="message">No instrument is available on your plan.</p>;
 
   return (
     <div className={compact ? 'app embed' : 'app'} data-embed={compact}>
@@ -283,14 +317,20 @@ export function App({ client, live, connection, session, embed }: AppProps) {
         instrument={instrument}
         timeframe={timeframe}
         onInstrument={chooseInstrument}
-        onTimeframe={setTimeframe}
-
+        onTimeframe={(tf) => setLayout((l) => (l === undefined ? l : setPaneTimeframe(l, l.active, tf)))}
         indicators={indicators}
         onIndicator={openIndicator}
         session={session}
         {...(compact
           ? {}
           : {
+              layout,
+              onLayout: chooseLayout,
+              onLinkInstrument: (on: boolean) => setLayout((l) => (l === undefined ? l : setLinkInstrument(l, on, instruments))),
+              onLinkCrosshair: (on: boolean) => {
+                setCrosshair(undefined);
+                setLayout((l) => (l === undefined ? l : setLinkCrosshair(l, on)));
+              },
               chartType,
               onChartType: (type: ChartType) => {
                 chartTypes.save(type);
@@ -334,8 +374,8 @@ export function App({ client, live, connection, session, embed }: AppProps) {
                   className="link"
                   data-testid="import-goto"
                   onClick={() => {
-                    if (imported.instrument !== undefined) setSymbol(imported.instrument);
-                    if (imported.timeframe !== undefined) setTimeframe(imported.timeframe);
+                    const target = instruments.find((i) => i.symbol === imported.instrument);
+                    if (target !== undefined) showOnActive(target, imported.timeframe);
                   }}
                 >
                   Show on {imported.instrument} {imported.timeframe}
@@ -374,25 +414,45 @@ export function App({ client, live, connection, session, embed }: AppProps) {
       {!compact && featuresOpen && <FeaturesDialog onClose={() => setFeaturesOpen(false)} />}
       <div className="workspace">
         {!compact && <DrawingPanel layer={drawings} />}
-        <ChartView
-          client={client}
-          live={live}
-          instrument={instrument}
-          timeframe={timeframe}
-          onStatus={setStatus}
-          indicators={shown}
-          onIndicatorError={indicatorError}
-          drawings={drawings}
-          onActivity={(event) => freshness.seen(event)}
-          imported={imported}
-          onImportReport={setImportReport}
-          chartType={chartType}
-          trade={
-            backtestRun !== undefined && backtestRun.result.instrument === instrument.symbol && backtestRun.result.timeframe === timeframe
-              ? backtestRun.result.trades[backtestRun.index]
-              : undefined
-          }
-        />
+        <div className={`panes ${layout.kind}`} data-testid="panes" data-layout={layout.kind}>
+          {layout.panes.map((pane, i) => {
+            const info = instruments.find((x) => x.symbol === pane.symbol);
+            if (info === undefined) return null;
+            const isActive = i === layout.active;
+            return (
+              <div key={i} className="pane" data-testid={`pane-${i}`} data-active={isActive} onMouseDownCapture={() => setLayout((l) => (l === undefined ? l : activate(l, i)))}>
+                {layout.kind !== 'single' && (
+                  <div className="pane-header" data-testid={`pane-title-${i}`}>
+                    {pane.symbol} · {pane.timeframe}
+                  </div>
+                )}
+                <ChartView
+                  client={client}
+                  live={live}
+                  instrument={info}
+                  timeframe={pane.timeframe}
+                  index={i}
+                  active={isActive}
+                  onStatus={(st) => setStatuses((all) => Object.assign([...all], { [i]: st }))}
+                  indicators={shown}
+                  onIndicatorError={indicatorError}
+                  drawings={layers[i]}
+                  onActivity={(event) => trackers[i]?.seen(event)}
+                  imported={isActive ? imported : undefined}
+                  onImportReport={isActive ? setImportReport : undefined}
+                  chartType={chartType}
+                  trade={
+                    isActive && backtestRun !== undefined && backtestRun.result.instrument === pane.symbol && backtestRun.result.timeframe === pane.timeframe
+                      ? backtestRun.result.trades[backtestRun.index]
+                      : undefined
+                  }
+                  onCrosshair={layout.linkCrosshair ? (at) => setCrosshair(at === undefined ? undefined : { pane: i, at }) : undefined}
+                  linkedCrosshair={layout.linkCrosshair && crosshair !== undefined && crosshair.pane !== i ? crosshair.at : undefined}
+                />
+              </div>
+            );
+          })}
+        </div>
         {!compact && backtestOpen && (
           <BacktestPanel
             client={client}
@@ -454,11 +514,11 @@ export function App({ client, live, connection, session, embed }: AppProps) {
           isNew={note.isNew}
           kind={note.kind}
           onSave={(text) => {
-            drawings.setNoteText(note.id, text);
+            layers[note.pane]?.setNoteText(note.id, text);
             setNote(undefined);
           }}
           onCancel={() => {
-            if (note.isNew) drawings.setNoteText(note.id, '');
+            if (note.isNew) layers[note.pane]?.setNoteText(note.id, '');
             setNote(undefined);
           }}
         />
