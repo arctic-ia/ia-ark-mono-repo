@@ -18,7 +18,7 @@ import { INDICATOR_OUTPUT_DEFAULT_LIMIT, INDICATOR_OUTPUT_MAX_LIMIT } from '@aia
 import type { Chart } from 'klinecharts';
 
 import type { OverlayData } from './indicator-overlay.js';
-import { OUTPUT_TEMPLATE, overlayData, overlayFigures, overlayPoints } from './indicator-overlay.js';
+import { OUTPUT_TEMPLATE, overlayData, overlayFigures, overlayOrder, overlayPoints } from './indicator-overlay.js';
 
 /** An indicator the user applied, with the settings the server accepted. */
 export interface ShownIndicator {
@@ -75,6 +75,8 @@ export class IndicatorLayer {
   private readonly stops: (() => void)[];
   /** Bumped on every redraw; KLineChart recalculates when `extendData` changes. */
   private revision = 0;
+  /** Counts the indicators added, for the order markers stack in. */
+  private added = 0;
 
   constructor(private readonly deps: IndicatorLayerDeps) {
     const every = deps.every ?? defaultEvery;
@@ -94,6 +96,7 @@ export class IndicatorLayer {
       if (wanted.has(id)) continue;
       chart.removeIndicator({ id: entry.chartId });
       overlayPoints.delete(entry.chartId);
+      overlayOrder.delete(entry.chartId);
       this.entries.delete(id);
       this.deps.onError?.(id, undefined);
     }
@@ -105,6 +108,7 @@ export class IndicatorLayer {
           true,
         );
         if (chartId === null) continue;
+        overlayOrder.set(chartId, ++this.added);
         this.entries.set(shown.id, { chartId, shown, asked: 0, limit: 0 });
         void this.load(shown.id);
       } else if (moved || JSON.stringify(entry.shown.settings) !== JSON.stringify(shown.settings)) {
@@ -130,7 +134,10 @@ export class IndicatorLayer {
 
   dispose(): void {
     for (const stop of this.stops) stop();
-    for (const entry of this.entries.values()) overlayPoints.delete(entry.chartId);
+    for (const entry of this.entries.values()) {
+      overlayPoints.delete(entry.chartId);
+      overlayOrder.delete(entry.chartId);
+    }
     this.entries.clear();
   }
 

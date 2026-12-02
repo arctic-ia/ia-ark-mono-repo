@@ -23,6 +23,8 @@ import type { BacktestResponse, ChartPreferencesDto, IndicatorSettingsDialog, In
 import type { Timeframe } from '@aia/shared-kernel';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
+import type { ChartType } from '../chart/chart-type.js';
+import { ChartTypeStore } from '../chart/chart-type.js';
 import { DrawingLayer } from '../chart/drawing-layer.js';
 import type { LayoutKind, LayoutState } from '../chart/layout.js';
 import { activate, changeKind, setInstrument, setLinkCrosshair, setLinkInstrument, setTimeframe as setPaneTimeframe, startingLayout, toSaved } from '../chart/layout.js';
@@ -123,17 +125,20 @@ export function App({ client, live, connection, session, embed }: AppProps) {
   const [applied, setApplied] = useState<Readonly<Record<string, SettingsAccepted>>>({});
   const [editing, setEditing] = useState<IndicatorSettingsDialog>();
   const [indicatorErrors, setIndicatorErrors] = useState<Readonly<Record<string, string>>>({});
-  const [note, setNote] = useState<{ readonly id: string; readonly text: string; readonly isNew: boolean; readonly pane: number }>();
+  const [note, setNote] = useState<{ readonly id: string; readonly text: string; readonly isNew: boolean; readonly pane: number; readonly kind: 'note' | 'label' }>();
   const owner = session?.account.id ?? 'local';
   // One set of drawings per pane (UI-21); the panel and the keys work on the active pane's.
   const layers = useMemo(
-    () => Array.from({ length: MAX_PANES }, (_, pane) => new DrawingLayer({ store: new DrawingStore(browserStorage, owner), onNote: (id, text, isNew) => setNote({ id, text, isNew, pane }) })),
+    () => Array.from({ length: MAX_PANES }, (_, pane) => new DrawingLayer({ store: new DrawingStore(browserStorage, owner), onNote: (id, text, isNew, kind) => setNote({ id, text, isNew, kind, pane }) })),
     [owner],
   );
   const drawings = layers[active] ?? (layers[0] as DrawingLayer);
   const drawing = useSyncExternalStore(drawings.subscribe, drawings.get);
   const trackers = useMemo(() => Array.from({ length: MAX_PANES }, () => new FreshnessTracker()), []);
   const freshness = trackers[active] ?? (trackers[0] as FreshnessTracker);
+  const chartTypes = useMemo(() => new ChartTypeStore(browserStorage, owner), [owner]);
+  const [chartType, setChartType] = useState<ChartType>(() => chartTypes.load());
+  useEffect(() => setChartType(chartTypes.load()), [chartTypes]);
   const watchlists = useMemo(() => new WatchlistStore(browserStorage, owner), [owner]);
   const [watchlist, setWatchlist] = useState<ImportedWatchlist | undefined>(() => watchlists.load());
   useEffect(() => setWatchlist(watchlists.load()), [watchlists]);
@@ -326,6 +331,11 @@ export function App({ client, live, connection, session, embed }: AppProps) {
                 setCrosshair(undefined);
                 setLayout((l) => (l === undefined ? l : setLinkCrosshair(l, on)));
               },
+              chartType,
+              onChartType: (type: ChartType) => {
+                chartTypes.save(type);
+                setChartType(type);
+              },
             })}
         {...(compact ? {} : { onImport: () => fileInput.current?.click(), onBacktest: () => setBacktestOpen((open) => !open), backtestOpen, onFeatures: () => setFeaturesOpen(true) })}
       />
@@ -357,7 +367,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
               <strong>TradingView</strong> {imported.instrument} {imported.timeframe ?? '(timeframe unknown)'}
               {' · '}
               {imported.instrument === instrument.symbol && imported.timeframe === timeframe ? (
-                <span data-testid="import-report">{reportText(importReport, instrument.pricePrecision)}</span>
+                <span data-testid="import-report">{chartType === 'heikin-ashi' ? 'switch to candles to compare bars' : reportText(importReport, instrument.pricePrecision)}</span>
               ) : imported.timeframe !== undefined && instruments.find((i) => i.symbol === imported.instrument)?.included.includes(imported.timeframe) ? (
                 <button
                   type="button"
@@ -430,6 +440,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
                   onActivity={(event) => trackers[i]?.seen(event)}
                   imported={isActive ? imported : undefined}
                   onImportReport={isActive ? setImportReport : undefined}
+                  chartType={chartType}
                   trade={
                     isActive && backtestRun !== undefined && backtestRun.result.instrument === pane.symbol && backtestRun.result.timeframe === pane.timeframe
                       ? backtestRun.result.trades[backtestRun.index]
@@ -501,6 +512,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
           key={note.id}
           text={note.text}
           isNew={note.isNew}
+          kind={note.kind}
           onSave={(text) => {
             layers[note.pane]?.setNoteText(note.id, text);
             setNote(undefined);

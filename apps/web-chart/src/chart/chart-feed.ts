@@ -16,11 +16,19 @@
 //   before its oldest bar. Every request is answered, even a failed or stale
 //   one, because an unanswered load blocks the chart's later loads; after a
 //   failure the server is not asked again for a few seconds.
+// - Heikin Ashi (UI-11): while it is on, the bars handed to the chart are
+//   converted (heikin-ashi.ts); the series keeps the raw bars. The first load
+//   and a reset convert the whole series, an older page is converted on its
+//   own, and a live bar or revision is converted from the bar before it in the
+//   chart's own list (which already holds converted bars).
 
 import type { Timeframe } from '@aia/shared-kernel';
 import type { DataLoader, DataLoadMore, DataLoaderGetBarsParams, DataLoaderSubscribeBarParams, KLineData } from 'klinecharts';
 
+import type { DisplayBar } from '@aia/client-contract';
+
 import type { BarSeries, SeriesEvent, SeriesStatus } from '../data/bar-series.js';
+import { heikinAshi, nextHeikinAshi } from './heikin-ashi.js';
 import { timeframeOf, toKLine } from './periods.js';
 
 /** What the feed needs from the chart. */
@@ -43,6 +51,8 @@ export interface ChartFeedDeps {
   readonly onOlder?: () => void;
   /** Milliseconds since the epoch; tests set it. */
   readonly now?: () => number;
+  /** Whether the chart shows Heikin Ashi bars (UI-11); read each time bars are handed over. */
+  readonly heikinAshi?: () => boolean;
 }
 
 /** How long a failed older page waits before the server is asked again. */
@@ -75,7 +85,7 @@ export class ChartFeed implements DataLoader {
     }
     const key = `${symbol.ticker}|${tf}`;
     if (key === this.key && this.series?.loaded === true) {
-      callback(this.series.current.map(toKLine), this.more());
+      callback(this.klines(this.series.current), this.more());
       return;
     }
     if (key !== this.key) {
@@ -108,6 +118,18 @@ export class ChartFeed implements DataLoader {
     this.push = undefined;
   }
 
+  /** Raw bars as the chart's bars: converted to Heikin Ashi while that is on. */
+  private klines(bars: readonly DisplayBar[]): KLineData[] {
+    const lines = bars.map(toKLine);
+    return this.deps.heikinAshi?.() === true ? heikinAshi(lines) : lines;
+  }
+
+  /** One live bar as the chart's bar, given the chart's bar before it. */
+  private live(bar: DisplayBar, previous: KLineData | undefined): KLineData {
+    const line = toKLine(bar);
+    return this.deps.heikinAshi?.() === true ? nextHeikinAshi(previous, line) : line;
+  }
+
   /** Whether the chart may ask for older bars. */
   private more(): DataLoadMore {
     return { forward: this.series?.hasOlder === true, backward: false };
@@ -122,7 +144,7 @@ export class ChartFeed implements DataLoader {
     }
     let older: readonly KLineData[] = [];
     try {
-      older = (await series.loadOlder()).map(toKLine);
+      older = this.klines(await series.loadOlder());
     } catch {
       this.olderRetryAt = (this.deps.now?.() ?? Date.now()) + OLDER_RETRY_MS;
     }
@@ -142,7 +164,7 @@ export class ChartFeed implements DataLoader {
       const waiting = this.waiting;
       if (waiting?.key === key) {
         this.waiting = undefined;
-        waiting.callback(event.bars.map(toKLine), this.more());
+        waiting.callback(this.klines(event.bars), this.more());
       } else {
         this.deps.chart()?.resetData();
       }
@@ -150,24 +172,28 @@ export class ChartFeed implements DataLoader {
     }
     const push = this.push;
     if (push === undefined) return;
-    if (event.newest) {
-      push(toKLine(event.bar));
-      return;
-    }
     const list = this.deps.chart()?.getDataList() ?? [];
     const timestamp = event.bar.time * 1000;
-    const target = findByTimestamp(list, timestamp);
-    if (target === undefined) return;
-    Object.assign(target, toKLine(event.bar));
+    if (event.newest) {
+      // A new or revised newest bar: its Heikin Ashi comes from the bar before it.
+      const at = findIndex(list, timestamp);
+      push(this.live(event.bar, at === undefined ? list.at(-1) : list[at - 1]));
+      return;
+    }
+    const at = findIndex(list, timestamp);
+    const target = at === undefined ? undefined : list[at];
+    if (target === undefined || at === undefined) return;
+    Object.assign(target, this.live(event.bar, list[at - 1]));
     const newest = list[list.length - 1];
     if (newest !== undefined) push({ ...newest });
   }
 }
 
-function findByTimestamp(list: readonly KLineData[], timestamp: number): KLineData | undefined {
+/** The index of the bar with this time, searching from the newest; none when it is not in the list. */
+function findIndex(list: readonly KLineData[], timestamp: number): number | undefined {
   for (let i = list.length - 1; i >= 0; i--) {
     const item = list[i] as KLineData;
-    if (item.timestamp === timestamp) return item;
+    if (item.timestamp === timestamp) return i;
     if (item.timestamp < timestamp) return undefined;
   }
   return undefined;

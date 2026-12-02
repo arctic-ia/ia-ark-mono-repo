@@ -69,6 +69,7 @@ Choices made to keep progress going, each built so it can be swapped later witho
 - **Why:** the client asked for drawing tools on the chart. Saving drawings with the account needs a change to the server, and Sham chose to keep this side work off the main build for now.
 - **Affects:** a trader's drawings (lines, Fibonacci, shapes, notes) are kept in that browser, per account and instrument. They survive a reload, but do not follow the trader to another browser or device, and clearing the browser's site data removes them. Drawings never reach the server or agents.
 - **Also:** a watchlist imported from TradingView (UI-03) is kept the same way. Imported TradingView chart data is only shown for the open page and never stored, on the server or in the browser.
+- **Chart type (UI-11):** the chosen chart type (candles, line, Heikin Ashi) is kept the same way: in the browser, per account, one setting for every chart.
 - **Several charts (UI-21):** each chart of a multi-chart layout has its own set of drawings, saved per instrument as above. Two charts on the same instrument start from the same saved drawings, but a change in one is not shown in the other until the page is reloaded, and the last one to save wins. UI-05 (drawings with the account) is where this gets settled properly.
 - **Swap later:** saving goes through one small store in the chart app; keeping drawings with the account means replacing that store with one that calls the server (user preferences). The panel and the chart do not change.
 

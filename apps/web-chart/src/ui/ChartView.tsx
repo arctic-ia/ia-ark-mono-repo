@@ -12,6 +12,7 @@ import { useEffect, useRef } from 'react';
 
 import { ChartFeed } from '../chart/chart-feed.js';
 import { LinkedCrosshair } from '../chart/crosshair-link.js';
+import type { ChartType } from '../chart/chart-type.js';
 import type { DrawingLayer } from '../chart/drawing-layer.js';
 import { registerDrawingTemplates } from '../chart/drawing-templates.js';
 import type { ShownIndicator } from '../chart/indicator-layer.js';
@@ -64,11 +65,13 @@ export interface ChartViewProps {
   readonly onCrosshair?: ((timestamp: number | undefined) => void) | undefined;
   /** Another pane's crosshair, as a bar time, to show here; undefined for none. */
   readonly linkedCrosshair?: number | undefined;
+  /** Candles, a line, or Heikin Ashi bars (UI-11); candles when left out. */
+  readonly chartType?: ChartType;
 }
 
 const NONE: readonly ShownIndicator[] = [];
 
-export function ChartView({ client, live, instrument, timeframe, onStatus, indicators = NONE, onIndicatorError, drawings, onActivity, imported, onImportReport, trade, index = 0, active = true, onCrosshair, linkedCrosshair }: ChartViewProps) {
+export function ChartView({ client, live, instrument, timeframe, onStatus, indicators = NONE, onIndicatorError, drawings, onActivity, imported, onImportReport, trade, index = 0, active = true, onCrosshair, linkedCrosshair, chartType = 'candles' }: ChartViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<Chart | null>(null);
   const layer = useRef<IndicatorLayer | null>(null);
@@ -89,6 +92,10 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
   const linked = useRef<LinkedCrosshair | null>(null);
   const isActive = useRef(active);
   isActive.current = active;
+  const type = useRef(chartType);
+  type.current = chartType;
+  /** Whether the bars the chart holds are Heikin Ashi, to know when a change needs them handed over again. */
+  const haApplied = useRef(false);
 
   useEffect(() => {
     const element = container.current;
@@ -103,6 +110,7 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
         if (e.type === 'reset') queueMicrotask(() => importLayer.current?.refresh());
       },
       chart: () => chart.current ?? undefined,
+      heikinAshi: () => type.current === 'heikin-ashi',
       // Steady under frequent resyncs: one reload per 2 s at most, applying only what changed.
       newSeries: (symbol, tf, handlers) =>
         new BarSeries(symbol, tf, { live, history: (s, t, before, limit) => client.history(s, t, before, limit), minReloadGapMs: 2_000, quietReloads: true, ...handlers }),
@@ -112,6 +120,8 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
     });
     created.setDataLoader(feed);
     registerOutputTemplate();
+    haApplied.current = type.current === 'heikin-ashi';
+    created.setStyles({ candle: { type: type.current === 'line' ? 'area' : 'candle_solid' } });
     layer.current = new IndicatorLayer({
       chart: () => chart.current ?? undefined,
       fetch: (id, request) => client.indicatorOutputs(id, request),
@@ -167,6 +177,18 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
   useEffect(() => {
     linked.current?.show(linkedCrosshair);
   }, [linkedCrosshair]);
+
+  // The chart type: candles or a line is a style; Heikin Ashi hands the chart converted bars, from the series, with no request.
+  useEffect(() => {
+    const chartNow = chart.current;
+    if (chartNow === null) return;
+    chartNow.setStyles({ candle: { type: chartType === 'line' ? 'area' : 'candle_solid' } });
+    const ha = chartType === 'heikin-ashi';
+    if (ha !== haApplied.current) {
+      haApplied.current = ha;
+      chartNow.resetData();
+    }
+  }, [chartType]);
 
   const { symbol, pricePrecision, volumePrecision } = instrument;
   useEffect(() => {

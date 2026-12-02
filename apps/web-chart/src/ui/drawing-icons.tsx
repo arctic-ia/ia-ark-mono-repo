@@ -13,6 +13,12 @@ const ICONS: Readonly<Record<string, ReactElement>> = {
       {dot(16, 5)}
     </>
   ),
+  aiaArrow: (
+    <>
+      <path d="M4 16 16 4" />
+      <path d="M16 4h-6M16 4v6" />
+    </>
+  ),
   rayLine: (
     <>
       <path d="M4 15 18 3.5" />
