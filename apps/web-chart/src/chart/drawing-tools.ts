@@ -21,6 +21,7 @@ export const NOTE_TOOL = 'aiaNote';
 export const DRAWING_TOOLS: readonly DrawingTool[] = [
   { name: 'segment', label: 'Trend line', group: 'lines', clicks: 2 },
   { name: 'rayLine', label: 'Ray', group: 'lines', clicks: 2 },
+  { name: 'aiaArrow', label: 'Arrow', group: 'lines', clicks: 2 },
   { name: 'straightLine', label: 'Extended line', group: 'lines', clicks: 2 },
   { name: 'horizontalStraightLine', label: 'Horizontal line', group: 'lines', clicks: 1 },
   { name: 'horizontalRayLine', label: 'Horizontal ray', group: 'lines', clicks: 2 },
