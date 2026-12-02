@@ -71,7 +71,8 @@ export {
   parityInstrument,
 } from './domain/parity-instruments.js';
 
-export { ALAB, AMD, ARM, ASML, AVGO, GOOG, LISTED_STOCKS, META, MRVL, MU, PLTR, TSM } from './domain/listed-stocks.js';
+export { LISTED_CRYPTO, SOLUSD } from './domain/listed-crypto.js';
+export { ALAB, AMD, ARM, ASML, AVGO, GOOG, LISTED_STOCKS, META, MRVL, MSTR, MU, PLTR, TSM } from './domain/listed-stocks.js';
 
 export { ALL_INSTRUMENTS, instrumentBySymbol } from './domain/all-instruments.js';
 export { toDisplayMinutes } from './domain/display-minutes.js';

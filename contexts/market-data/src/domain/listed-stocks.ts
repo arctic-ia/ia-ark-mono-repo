@@ -3,7 +3,7 @@
 // loops over that list and would demand files for each. Same precision rules as
 // NVDA and TSLA (parity-instruments.ts): prices shown to 2 places, whole shares,
 // raw keeps what Massive sends (6 places). Coverage checked against Massive on
-// 2026-11-29: every symbol below returned active 1-minute bars.
+// 2026-11-29 (MSTR added 2026-12-02 for the ratio charts, UI-16, checked at its backfill): every symbol below returned active 1-minute bars.
 
 import type { Instrument } from '@aia/shared-kernel';
 
@@ -28,8 +28,9 @@ export const AVGO = usStock('AVGO', 'NASDAQ');
 export const GOOG = usStock('GOOG', 'NASDAQ');
 export const META = usStock('META', 'NASDAQ');
 export const MRVL = usStock('MRVL', 'NASDAQ');
+export const MSTR = usStock('MSTR', 'NASDAQ');
 export const MU = usStock('MU', 'NASDAQ');
 export const PLTR = usStock('PLTR', 'NASDAQ');
 export const TSM = usStock('TSM', 'NYSE');
 
-export const LISTED_STOCKS: readonly Instrument[] = [ALAB, AMD, ARM, ASML, AVGO, GOOG, META, MRVL, MU, PLTR, TSM];
+export const LISTED_STOCKS: readonly Instrument[] = [ALAB, AMD, ARM, ASML, AVGO, GOOG, META, MRVL, MSTR, MU, PLTR, TSM];
