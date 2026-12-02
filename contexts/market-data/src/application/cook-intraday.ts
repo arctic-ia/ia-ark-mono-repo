@@ -195,7 +195,7 @@ export class CookIntraday {
     await this.writeMerged(instrument.symbol, '1D', days, (time) => time >= from && time <= until);
     written.set('1D', days.length);
     for (const timeframe of ['1W', '1M'] as const) {
-      const first = alignToTimeframe(instrument, timeframe, from, this.deps.calendar) ?? from;
+      const first = this.barStartAtOrBefore(instrument, timeframe, from);
       const last = alignToTimeframe(instrument, timeframe, until, this.deps.calendar) ?? until;
       const stored = await this.storedBars(instrument.symbol, '1D', first, barTime(until + LONGEST_CALENDAR_BAR));
       const bars = rollUp(instrument, timeframe, stored, this.deps.calendar).filter((b) => b.time >= first && b.time <= last);
@@ -203,6 +203,24 @@ export class CookIntraday {
       written.set(timeframe, bars.length);
     }
     return written;
+  }
+
+  /**
+   * The start of the bar containing `at`; when `at` is not in a session (a
+   * holiday or weekend that opens a month), the bar of the last session before
+   * it, which may reach into the range, as the week of Monday 2024-12-30 reaches
+   * past the holiday of 2025-01-01. Looks back at most a week.
+   */
+  private barStartAtOrBefore(instrument: Instrument, timeframe: Timeframe, at: BarTime): BarTime {
+    const direct = alignToTimeframe(instrument, timeframe, at, this.deps.calendar);
+    if (direct !== undefined) return direct;
+    // Midnight UTC is after hours in New York, so probe each day at 16:00 UTC (midday there, in or out of daylight saving).
+    const midday = at - (at % DAY) + 16 * 3_600;
+    for (let back = 0; back <= 7; back++) {
+      const start = alignToTimeframe(instrument, timeframe, barTime(midday - back * DAY), this.deps.calendar);
+      if (start !== undefined) return start;
+    }
+    return at;
   }
 
   /** Stored bars in `[from, until]`, read partition by partition (one GET each). */

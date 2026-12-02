@@ -101,7 +101,7 @@ async function fidelity(args: Args, exports: TradingViewExportSource): Promise<v
 
 async function main(): Promise<void> {
   const args = parse();
-  const exports = new TradingViewExportSource({ dir: args.dir });
+  const exports = new TradingViewExportSource({ dir: args.dir, roundHalfUp: true });
   console.log(
     `Bar parity: ${args.instruments.map((i) => i.symbol).join(', ')} × ${args.timeframes.join(' ')}\n` +
       `Exports: ${args.dir}\n`,

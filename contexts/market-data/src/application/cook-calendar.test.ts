@@ -127,6 +127,27 @@ describe('cooking 1D, 1W and 1M (M1-08a)', () => {
     const month = await store.getRange('NVDA', '1M', from, until);
     expect(month.map((b) => [b.time, b.volume])).toEqual([[barTimeFromUtcParts(2026, 1, 2, 14, 30), 65]]);
   });
+  it('a week that crosses a month start on a holiday is rebuilt whole when the next month is cooked (M1-08b)', async () => {
+    // Mon Dec 30 and Tue Dec 31 2024, then Thu Jan 2 and Fri Jan 3 2025 (Jan 1 is a holiday): one week, two months.
+    const open = (month: number, day: number, shares: number): Bar => {
+      const time = barTimeFromUtcParts(month === 12 ? 2024 : 2025, month, day, 14, 30);
+      return { time, open: price(10_000), high: price(10_050), low: price(9_950), close: price(10_000), volume: volume(shares) };
+    };
+    const source = new Source([open(12, 30, 1), open(12, 31, 2), open(1, 2, 4), open(1, 3, 8)]);
+    const store = new PartitionStore();
+    const cook = new CookIntraday({ source, store, calendar: nyseCalendar() });
+    await cook.cookPartition(NVDA, '2024-12');
+    await cook.cookPartition(NVDA, '2025-01');
+    const from = barTimeFromUtcParts(2024, 12, 1, 0, 0);
+    const until = barTimeFromUtcParts(2025, 3, 1, 0, 0);
+    const week = await store.getRange('NVDA', '1W', from, until);
+    expect(week.map((b) => [b.time, b.volume])).toEqual([[barTimeFromUtcParts(2024, 12, 30, 14, 30), 15]]);
+    const month = await store.getRange('NVDA', '1M', from, until);
+    expect(month.map((b) => [b.time, b.volume])).toEqual([
+      [barTimeFromUtcParts(2024, 12, 2, 14, 30), 3], // stamped with the month's first session, Monday Dec 2
+      [barTimeFromUtcParts(2025, 1, 2, 14, 30), 12],
+    ]);
+  });
 });
 
 describe('reading 1D, 1W and 1M: settled bars plus the tail (M1-08a)', () => {

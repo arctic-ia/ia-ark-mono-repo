@@ -102,7 +102,7 @@ function readHeader(header: string, file: string): Columns {
  * this retries once at the rounded value after checking the discarded part is
  * noise-sized. A genuinely unrepresentable value still throws.
  */
-function parseCell(text: string, scale: number, file: string, what: string): number {
+function parseCell(text: string, scale: number, file: string, what: string, roundHalfUp = false): number {
   const trimmed = text.trim();
   try {
     return parseScaled(trimmed, scale);
@@ -110,6 +110,11 @@ function parseCell(text: string, scale: number, file: string, what: string): num
     const asNumber = Number(trimmed);
     if (!Number.isFinite(asNumber)) {
       throw new FixtureError(`${file}: ${what} is not a number: ${JSON.stringify(trimmed)}`);
+    }
+    if (roundHalfUp) {
+      // A listed stock: the export carries sub-cent prints that the chart shows
+      // rounded to the cent (half up). The epsilon only absorbs float noise.
+      return Math.floor(asNumber * 10 ** scale + 0.5 + 1e-6);
     }
     const rounded = asNumber.toFixed(scale);
     const discarded = Math.abs(asNumber - Number(rounded));
@@ -153,6 +158,12 @@ export interface LoadOptions {
   readonly dir?: string;
   /** Skip the grid check for session-anchored instruments. Default: by kind. */
   readonly checkGrid?: boolean;
+  /**
+   * For instruments stored finer than they are shown (`rawPriceScale`): read
+   * export values with more places than the display scale rounded half up,
+   * as the chart shows them, instead of refusing them. Off by default.
+   */
+  readonly roundHalfUp?: boolean;
 }
 
 /** Load one fixture file for an instrument and timeframe. */
@@ -178,6 +189,7 @@ export async function loadFixture(
   if (header === undefined) throw new FixtureError(`${file} is empty`);
   const columns = readHeader(header, file);
 
+  const rounds = options.roundHalfUp === true && instrument.rawPriceScale !== undefined;
   const all: Bar[] = [];
   for (const [index, line] of lines.slice(1).entries()) {
     const cells = line.split(',');
@@ -197,12 +209,12 @@ export async function loadFixture(
     }
     const bar: Bar = {
       time: barTime(seconds),
-      open: price(parseCell(cell(columns.open, 'open'), instrument.priceScale, file, 'open')),
-      high: price(parseCell(cell(columns.high, 'high'), instrument.priceScale, file, 'high')),
-      low: price(parseCell(cell(columns.low, 'low'), instrument.priceScale, file, 'low')),
-      close: price(parseCell(cell(columns.close, 'close'), instrument.priceScale, file, 'close')),
+      open: price(parseCell(cell(columns.open, 'open'), instrument.priceScale, file, 'open', rounds)),
+      high: price(parseCell(cell(columns.high, 'high'), instrument.priceScale, file, 'high', rounds)),
+      low: price(parseCell(cell(columns.low, 'low'), instrument.priceScale, file, 'low', rounds)),
+      close: price(parseCell(cell(columns.close, 'close'), instrument.priceScale, file, 'close', rounds)),
       volume: volume(
-        parseCell(cell(columns.volume, 'volume'), instrument.volumeScale, file, 'volume'),
+        parseCell(cell(columns.volume, 'volume'), instrument.volumeScale, file, 'volume', rounds),
       ),
     };
     assertCoherent(bar);
