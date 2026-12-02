@@ -37,6 +37,7 @@ import type { Session } from './AuthGate.js';
 import { ChartView } from './ChartView.js';
 import { BacktestPanel } from './BacktestPanel.js';
 import { DrawingPanel } from './DrawingPanel.js';
+import { FeaturesDialog } from './FeaturesDialog.js';
 import { FreshnessBadge } from './FreshnessBadge.js';
 import { NoteDialog } from './NoteDialog.js';
 import { WatchlistPanel } from './WatchlistPanel.js';
@@ -119,6 +120,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
   const [importError, setImportError] = useState<string>();
   const fileInput = useRef<HTMLInputElement>(null);
   const [backtestOpen, setBacktestOpen] = useState(false);
+  const [featuresOpen, setFeaturesOpen] = useState(false);
   const [backtestRun, setBacktestRun] = useState<{ readonly result: BacktestResponse; readonly index: number }>();
   /** The saved theme, kept as it is until the chart has themes (M2-12). */
   const theme = useRef<ChartPreferencesDto['theme']>(undefined);
@@ -280,7 +282,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
         indicators={indicators}
         onIndicator={openIndicator}
         session={session}
-        {...(compact ? {} : { onImport: () => fileInput.current?.click(), onBacktest: () => setBacktestOpen((open) => !open), backtestOpen })}
+        {...(compact ? {} : { onImport: () => fileInput.current?.click(), onBacktest: () => setBacktestOpen((open) => !open), backtestOpen, onFeatures: () => setFeaturesOpen(true) })}
       />
       <input
         ref={fileInput}
@@ -354,6 +356,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
           })}
         </div>
       )}
+      {!compact && featuresOpen && <FeaturesDialog onClose={() => setFeaturesOpen(false)} />}
       <div className="workspace">
         {!compact && <DrawingPanel layer={drawings} />}
         <ChartView

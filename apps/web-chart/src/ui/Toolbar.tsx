@@ -24,9 +24,11 @@ export interface ToolbarProps {
   /** Opens the backtest panel (UI-06); a button only while there are indicators to test. */
   readonly onBacktest?: () => void;
   readonly backtestOpen?: boolean;
+  /** Opens the list of what the chart offers (UI-07). */
+  readonly onFeatures?: () => void;
 }
 
-export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTimeframe, indicators = [], onIndicator, session, onImport, onBacktest, backtestOpen = false }: ToolbarProps) {
+export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTimeframe, indicators = [], onIndicator, session, onImport, onBacktest, backtestOpen = false, onFeatures }: ToolbarProps) {
   return (
     <div className="toolbar">
       <select aria-label="Instrument" data-testid="instrument" value={instrument.symbol} onChange={(e) => onInstrument(e.target.value)}>
@@ -74,6 +76,11 @@ export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTi
       {onImport !== undefined && (
         <button type="button" data-testid="import-tradingview" title="Import chart data (.csv) or a watchlist (.txt) exported from TradingView" onClick={onImport}>
           Import from TradingView
+        </button>
+      )}
+      {onFeatures !== undefined && (
+        <button type="button" data-testid="features-open" title="What this chart offers" onClick={onFeatures}>
+          Features
         </button>
       )}
       {session !== undefined && (
