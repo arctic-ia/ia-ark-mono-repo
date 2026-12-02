@@ -106,10 +106,10 @@ export function App({ client, live, connection, session, embed }: AppProps) {
   const [applied, setApplied] = useState<Readonly<Record<string, SettingsAccepted>>>({});
   const [editing, setEditing] = useState<IndicatorSettingsDialog>();
   const [indicatorErrors, setIndicatorErrors] = useState<Readonly<Record<string, string>>>({});
-  const [note, setNote] = useState<{ readonly id: string; readonly text: string; readonly isNew: boolean }>();
+  const [note, setNote] = useState<{ readonly id: string; readonly text: string; readonly isNew: boolean; readonly kind: 'note' | 'label' }>();
   const owner = session?.account.id ?? 'local';
   const drawings = useMemo(
-    () => new DrawingLayer({ store: new DrawingStore(browserStorage, owner), onNote: (id, text, isNew) => setNote({ id, text, isNew }) }),
+    () => new DrawingLayer({ store: new DrawingStore(browserStorage, owner), onNote: (id, text, isNew, kind) => setNote({ id, text, isNew, kind }) }),
     [owner],
   );
   const drawing = useSyncExternalStore(drawings.subscribe, drawings.get);
@@ -452,6 +452,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
           key={note.id}
           text={note.text}
           isNew={note.isNew}
+          kind={note.kind}
           onSave={(text) => {
             drawings.setNoteText(note.id, text);
             setNote(undefined);

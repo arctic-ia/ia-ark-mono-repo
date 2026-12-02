@@ -11,7 +11,7 @@
 import type { Overlay, OverlayCreate, OverlayEvent, OverlayFilter, OverlayMode } from 'klinecharts';
 
 import type { DrawingPoint, DrawingStore, SavedDrawing } from './drawing-store.js';
-import { NOTE_TOOL, toolByName } from './drawing-tools.js';
+import { isLabelTool, NOTE_TOOL, toolByName } from './drawing-tools.js';
 
 export const DRAWING_GROUP = 'aia-drawings';
 
@@ -36,8 +36,8 @@ export interface DrawingState {
 
 export interface DrawingLayerOptions {
   readonly store: DrawingStore;
-  /** A text note was placed or double-clicked: ask for its text. */
-  readonly onNote?: (id: string, text: string, isNew: boolean) => void;
+  /** A text note was placed or double-clicked, or a horizontal line was (UI-09, kind 'label'): ask for its text. */
+  readonly onNote?: (id: string, text: string, isNew: boolean, kind: 'note' | 'label') => void;
 }
 
 const INITIAL: DrawingState = { tool: undefined, magnet: false, locked: false, hidden: false, count: 0, selected: undefined };
@@ -173,14 +173,18 @@ export class DrawingLayer {
   }
 
   private editNote(overlay: Overlay, isNew: boolean): void {
-    if (overlay.name !== NOTE_TOOL || overlay.lock) return;
-    this.options.onNote?.(overlay.id, typeof overlay.extendData === 'string' ? overlay.extendData : '', isNew);
+    const kind = overlay.name === NOTE_TOOL ? 'note' : isLabelTool(overlay.name) ? 'label' : undefined;
+    if (kind === undefined || overlay.lock) return;
+    // A line is named later, by double-click; placing it does not ask.
+    if (kind === 'label' && isNew) return;
+    this.options.onNote?.(overlay.id, typeof overlay.extendData === 'string' ? overlay.extendData : '', isNew, kind);
   }
 
-  /** Sets a note's text; an empty text removes the note. */
+  /** Sets a note's text, or a horizontal line's name; an empty text removes the note, or only the line's name. */
   setNoteText(id: string, text: string): void {
     const trimmed = text.trim();
-    if (trimmed === '') {
+    const isLine = this.chart?.getOverlays({ id }).some((o) => isLabelTool(o.name)) === true;
+    if (trimmed === '' && !isLine) {
       this.chart?.removeOverlay({ id });
       return;
     }
@@ -238,7 +242,8 @@ export class DrawingLayer {
       if (overlay.id === without || overlay.id === this.drawing) continue;
       const points = pointsOf(overlay);
       if (points === undefined) continue;
-      const text = overlay.name === NOTE_TOOL && typeof overlay.extendData === 'string' ? overlay.extendData : undefined;
+      const named = overlay.name === NOTE_TOOL || isLabelTool(overlay.name);
+      const text = named && typeof overlay.extendData === 'string' && overlay.extendData !== '' ? overlay.extendData : undefined;
       drawings.push({ name: overlay.name, points, ...(text === undefined ? {} : { text }) });
     }
     this.options.store.save(instrument, drawings);

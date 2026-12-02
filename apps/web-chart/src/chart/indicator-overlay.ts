@@ -32,6 +32,9 @@ export interface OverlayData {
 /** The points each chart indicator draws, by its KLineChart id; set by IndicatorLayer, read by the template. */
 export const overlayPoints = new Map<string, OverlayData>();
 
+/** The order indicators were added to the chart, by KLineChart id; markers stack in this order (marker-stacks.ts). */
+export const overlayOrder = new Map<string, number>();
+
 const isMarker = (value: OutputPointValue): value is MarkerPoint => typeof value === 'object' && value !== null && 'side' in value;
 
 /** The figures (lines) an indicator's outputs need; markers are drawn separately. */
