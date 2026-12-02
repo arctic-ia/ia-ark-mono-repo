@@ -32,6 +32,7 @@ import type { Construct } from 'constructs';
 
 import { frameAncestors, frameAncestorsPolicy } from './embed.js';
 import type { AiaEnvironment } from './environments.js';
+import { INDICATORS_MODULE } from './stage-indicators.js';
 import { refreshCommand, stockSymbols } from './stock-refresh.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -181,6 +182,8 @@ export class AiaStack extends Stack {
         AIA_AUDIT_TABLE: audit.tableName,
         // Two hops: the ALB, then CloudFront (from its public addresses).
         AIA_TRUSTED_PROXIES: '2',
+        // D-14: the staged indicator package (infra/src/stage-indicators.ts).
+        AIA_INDICATORS: INDICATORS_MODULE,
       },
     });
     const platform = new ecs.FargateService(this, 'PlatformService', {

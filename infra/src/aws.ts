@@ -16,6 +16,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { ENVIRONMENTS } from './environments.js';
+import { INDICATORS_STAGE_DIR, stageIndicators } from './stage-indicators.js';
 import type { AiaEnvironment } from './environments.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -67,6 +68,9 @@ function need(values: Record<string, string>, key: string): string {
 
 function deploy(environment: AiaEnvironment): void {
   checkAccount(environment);
+  // D-14: the indicator package is not in this repository; the image is built from a staged copy of the sibling checkout.
+  const sibling = `${ROOT}../agentic-investanswers-indicators`;
+  if (!stageIndicators(sibling, `${ROOT}${INDICATORS_STAGE_DIR}`)) fail(`The indicator repository is not at ${sibling}. Clone agentic-investanswers-indicators next to this repository, or the deployed platform would have no indicators.`);
   run('pnpm', ['--filter', '@aia/infra', 'exec', 'cdk', 'deploy', `aia-${environment.name}`, '--profile', environment.profile, '--require-approval', 'broadening']);
   const out = outputs(environment);
   run('pnpm', ['--filter', '@aia/app-web-chart', 'build']);

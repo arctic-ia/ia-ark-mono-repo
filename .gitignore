@@ -29,3 +29,6 @@ playwright-report/
 
 # Freshness reports (M2-07), written by pnpm freshness
 reports/
+
+# The indicator package staged for the image at deploy time (D-14); never committed.
+/.indicators/
