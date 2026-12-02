@@ -2,9 +2,9 @@
 // and the text note. KLineChart's own overlays cover the other tools.
 
 import type { Coordinate, OverlayFigure, OverlayTemplate } from 'klinecharts';
-import { registerOverlay } from 'klinecharts';
+import { getOverlayClass, registerOverlay } from 'klinecharts';
 
-import { NOTE_TOOL } from './drawing-tools.js';
+import { DRAWING_TOOLS, NOTE_TOOL } from './drawing-tools.js';
 
 /** While a shape is still being placed, the clicks so far are joined by a line. */
 function partial(coordinates: Coordinate[]): OverlayFigure[] {
@@ -78,6 +78,38 @@ const note: OverlayTemplate<string> = {
   },
 };
 
+/**
+ * KLineChart's own horizontal line, ray and price line, with the trader's name for the line
+ * (UI-09, the overlay's extendData) drawn at the left edge of the chart, just above the line.
+ * Same name, same behaviour: drawings saved before labels existed load and look as they did.
+ */
+function labelled(name: string): OverlayTemplate | undefined {
+  const Base = getOverlayClass(name);
+  if (Base === null) return undefined;
+  const own = new Base();
+  const { createPointFigures } = own;
+  if (createPointFigures === null) return undefined;
+  return {
+    name,
+    totalStep: own.totalStep,
+    needDefaultPointFigure: own.needDefaultPointFigure,
+    needDefaultXAxisFigure: own.needDefaultXAxisFigure,
+    needDefaultYAxisFigure: own.needDefaultYAxisFigure,
+    ...(own.performEventPressedMove === null ? {} : { performEventPressedMove: own.performEventPressedMove }),
+    ...(own.performEventMoveForDrawing === null ? {} : { performEventMoveForDrawing: own.performEventMoveForDrawing }),
+    createPointFigures: (args) => {
+      const figures = createPointFigures(args);
+      const base: OverlayFigure[] = Array.isArray(figures) ? figures : [figures];
+      const text = typeof args.overlay.extendData === 'string' ? args.overlay.extendData : '';
+      const at = args.coordinates[0];
+      if (text === '' || at === undefined) return base;
+      // The price line already prints its price at the line's start; the name goes above that.
+      const lift = name === 'priceLine' ? 18 : 3;
+      return [...base, { type: 'text', ignoreEvent: true, attrs: { x: 6, y: at.y - lift, text, align: 'left', baseline: 'bottom' } }];
+    },
+  };
+}
+
 let registered = false;
 
 /** Registers our shape and note templates with KLineChart, once per page. */
@@ -88,4 +120,9 @@ export function registerDrawingTemplates(): void {
   registerOverlay(circle);
   registerOverlay(triangle);
   registerOverlay(note);
+  for (const tool of DRAWING_TOOLS) {
+    if (tool.labelled !== true) continue;
+    const template = labelled(tool.name);
+    if (template !== undefined) registerOverlay(template);
+  }
 }
