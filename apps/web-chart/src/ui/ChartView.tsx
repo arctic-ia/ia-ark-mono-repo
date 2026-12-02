@@ -11,6 +11,7 @@ import { dispose, init } from 'klinecharts';
 import { useEffect, useRef } from 'react';
 
 import { ChartFeed } from '../chart/chart-feed.js';
+import { LinkedCrosshair } from '../chart/crosshair-link.js';
 import type { DrawingLayer } from '../chart/drawing-layer.js';
 import { registerDrawingTemplates } from '../chart/drawing-templates.js';
 import type { ShownIndicator } from '../chart/indicator-layer.js';
@@ -30,6 +31,8 @@ declare global {
   interface Window {
     /** The chart, for the end-to-end tests to read its bars (read-only use). */
     __aiaChart?: Chart;
+    /** Every chart of the layout (UI-21), by pane, for the end-to-end tests. */
+    __aiaCharts?: (Chart | undefined)[];
   }
 }
 
@@ -50,14 +53,22 @@ export interface ChartViewProps {
   /** Imported TradingView chart data to draw over the bars (UI-03). */
   readonly imported?: ShownImport | undefined;
   /** How the import matches the chart's bars; undefined while it is not on this chart. */
-  readonly onImportReport?: (report: MatchReport | undefined) => void;
+  readonly onImportReport?: ((report: MatchReport | undefined) => void) | undefined;
   /** A backtest trade to mark on the chart (UI-06), or none. */
   readonly trade?: BacktestTradeView | undefined;
+  /** Which pane of the layout this is (UI-21); 0 for the only chart. */
+  readonly index?: number;
+  /** Whether this is the pane the toolbar drives: `window.__aiaChart` points at it. */
+  readonly active?: boolean;
+  /** The mouse is over this chart at this bar time (ms), or left it (undefined); only while the crosshair link is on. */
+  readonly onCrosshair?: ((timestamp: number | undefined) => void) | undefined;
+  /** Another pane's crosshair, as a bar time, to show here; undefined for none. */
+  readonly linkedCrosshair?: number | undefined;
 }
 
 const NONE: readonly ShownIndicator[] = [];
 
-export function ChartView({ client, live, instrument, timeframe, onStatus, indicators = NONE, onIndicatorError, drawings, onActivity, imported, onImportReport, trade }: ChartViewProps) {
+export function ChartView({ client, live, instrument, timeframe, onStatus, indicators = NONE, onIndicatorError, drawings, onActivity, imported, onImportReport, trade, index = 0, active = true, onCrosshair, linkedCrosshair }: ChartViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<Chart | null>(null);
   const layer = useRef<IndicatorLayer | null>(null);
@@ -73,6 +84,11 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
   const tradeLayer = useRef<TradeLayer | null>(null);
   const shownTrade = useRef(trade);
   shownTrade.current = trade;
+  const crosshair = useRef(onCrosshair);
+  crosshair.current = onCrosshair;
+  const linked = useRef<LinkedCrosshair | null>(null);
+  const isActive = useRef(active);
+  isActive.current = active;
 
   useEffect(() => {
     const element = container.current;
@@ -100,17 +116,36 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
       chart: () => chart.current ?? undefined,
       fetch: (id, request) => client.indicatorOutputs(id, request),
       onError: (id, message) => indicatorError.current?.(id, message),
+      scope: `p${index}`,
     });
     importLayer.current = new ImportLayer({ chart: () => chart.current ?? undefined, onReport: (r) => importReport.current?.(r) });
     tradeLayer.current = new TradeLayer(() => chart.current ?? undefined);
     tradeLayer.current.show(shownTrade.current);
     registerDrawingTemplates();
     drawings?.attach(created);
-    window.__aiaChart = created;
+    if (isActive.current) window.__aiaChart = created;
+    (window.__aiaCharts ??= [])[index] = created;
+    linked.current = new LinkedCrosshair(() => chart.current ?? undefined);
+    // The mouse over this chart, as a bar time: told to the others when the crosshair link is on.
+    const onMove = (data: unknown) => {
+      if (crosshair.current === undefined) return;
+      const { x } = data as { x?: number };
+      if (x === undefined) return crosshair.current(undefined);
+      // The event has the pixel; the bar time under it is what the other panes need.
+      const [point] = [created.convertFromPixel([{ x }], { paneId: 'candle_pane' })].flat();
+      crosshair.current(typeof point?.timestamp === 'number' ? point.timestamp : undefined);
+    };
+    created.subscribeAction('onCrosshairChange', onMove);
+    const onLeave = () => crosshair.current?.(undefined);
+    element.addEventListener('mouseleave', onLeave);
     const resize = new ResizeObserver(() => created.resize());
     resize.observe(element);
     return () => {
       resize.disconnect();
+      created.unsubscribeAction('onCrosshairChange', onMove);
+      element.removeEventListener('mouseleave', onLeave);
+      linked.current = null;
+      if (window.__aiaCharts?.[index] === created) delete window.__aiaCharts[index];
       drawings?.attach(undefined);
       layer.current?.dispose();
       layer.current = null;
@@ -122,7 +157,16 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
       chart.current = null;
       if (window.__aiaChart === created) delete window.__aiaChart;
     };
-  }, [client, live, drawings]);
+  }, [client, live, drawings, index]);
+
+  // The toolbar drives the active pane; the tests read its chart.
+  useEffect(() => {
+    if (active && chart.current !== null) window.__aiaChart = chart.current;
+  }, [active]);
+
+  useEffect(() => {
+    linked.current?.show(linkedCrosshair);
+  }, [linkedCrosshair]);
 
   const { symbol, pricePrecision, volumePrecision } = instrument;
   useEffect(() => {

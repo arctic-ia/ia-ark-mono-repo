@@ -120,7 +120,9 @@ export function startingLayout(instruments: readonly InstrumentInfo[], saved: Ch
   if (fallback === undefined || fallback.timeframe === undefined) return undefined;
   const single = singleLayout({ symbol: fallback.symbol, timeframe: fallback.timeframe });
   const layout = saved.layout;
-  if (layout === undefined || requested !== undefined) return single;
+  // An embedding page's request is one chart; an empty request (the usual case) asks for nothing.
+  const asked = requested?.instrument !== undefined || requested?.timeframe !== undefined;
+  if (layout === undefined || asked) return single;
   const panes = layout.panes.map((p): PaneState => {
     const choice = startingChoice(instruments, { instrument: p.instrument, timeframe: p.timeframe });
     return choice?.timeframe === undefined || choice.symbol !== p.instrument ? { symbol: fallback.symbol, timeframe: fallback.timeframe as Timeframe } : { symbol: choice.symbol, timeframe: choice.timeframe };

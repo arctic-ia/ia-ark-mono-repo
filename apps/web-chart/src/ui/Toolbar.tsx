@@ -6,6 +6,8 @@
 import type { InstrumentInfo } from '@aia/client-contract';
 import type { Timeframe } from '@aia/shared-kernel';
 
+import type { LayoutKind, LayoutState } from '../chart/layout.js';
+import { LAYOUT_KINDS } from '../chart/layout.js';
 import type { Session } from './AuthGate.js';
 
 export interface ToolbarProps {
@@ -26,9 +28,14 @@ export interface ToolbarProps {
   readonly backtestOpen?: boolean;
   /** Opens the list of what the chart offers (UI-07). */
   readonly onFeatures?: () => void;
+  /** The charts on screen (UI-21) and how to change them; left out in an embed. */
+  readonly layout?: LayoutState;
+  readonly onLayout?: (kind: LayoutKind) => void;
+  readonly onLinkInstrument?: (on: boolean) => void;
+  readonly onLinkCrosshair?: (on: boolean) => void;
 }
 
-export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTimeframe, indicators = [], onIndicator, session, onImport, onBacktest, backtestOpen = false, onFeatures }: ToolbarProps) {
+export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTimeframe, indicators = [], onIndicator, session, onImport, onBacktest, backtestOpen = false, onFeatures, layout, onLayout, onLinkInstrument, onLinkCrosshair }: ToolbarProps) {
   return (
     <div className="toolbar">
       <select aria-label="Instrument" data-testid="instrument" value={instrument.symbol} onChange={(e) => onInstrument(e.target.value)}>
@@ -57,6 +64,25 @@ export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTi
           );
         })}
       </div>
+      {layout !== undefined && onLayout !== undefined && (
+        <select aria-label="Layout" data-testid="layout" value={layout.kind} onChange={(e) => onLayout(e.target.value as LayoutKind)}>
+          {LAYOUT_KINDS.map((k) => (
+            <option key={k.kind} value={k.kind}>
+              {k.label}
+            </option>
+          ))}
+        </select>
+      )}
+      {layout !== undefined && layout.kind !== 'single' && (
+        <>
+          <label className="link-toggle">
+            <input type="checkbox" data-testid="link-instrument" checked={layout.linkInstrument} onChange={(e) => onLinkInstrument?.(e.target.checked)} /> Same instrument
+          </label>
+          <label className="link-toggle">
+            <input type="checkbox" data-testid="link-crosshair" checked={layout.linkCrosshair} onChange={(e) => onLinkCrosshair?.(e.target.checked)} /> Shared crosshair
+          </label>
+        </>
+      )}
       {indicators.length > 0 && onIndicator !== undefined && (
         // Always shows its prompt: choosing an indicator opens its dialog.
         <select aria-label="Indicators" data-testid="indicators" value="" onChange={(e) => e.target.value !== '' && onIndicator(e.target.value)}>

@@ -101,6 +101,8 @@ describe('layout model (UI-21)', () => {
   it('opens on one chart when an embedding page asked for something, or nothing was saved', () => {
     const saved: ChartPreferencesDto = { layout: { kind: 'two-wide', panes: [{ instrument: 'BTCUSD', timeframe: '1h' }, { instrument: 'ETHUSD', timeframe: '1h' }], active: 0, linkInstrument: false, linkCrosshair: false } };
     expect(startingLayout(LIST, saved, { instrument: 'ETHUSD', timeframe: '5m' })).toEqual(singleLayout(pane('ETHUSD', '5m')));
+    // An empty request asks for nothing: the saved layout stands.
+    expect(startingLayout(LIST, saved, {})?.kind).toBe('two-wide');
     expect(startingLayout(LIST, {})?.kind).toBe('single');
     expect(startingLayout([LOCKED], {})).toBeUndefined();
   });
