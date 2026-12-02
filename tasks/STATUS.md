@@ -69,7 +69,7 @@ Updated by Claude at the start and end of each task (`/start-task`, `/handoff`) 
 | UI-08 | Readable markers when several signal components are on (client feedback 2026-11-20) | todo | #147 |  |
 | UI-09 | Labels on horizontal lines (client feedback 2026-11-20) | todo | #148 |  |
 | UI-10 | Arrow drawing and the remaining drawing tools (client feedback 2026-11-20) | todo | #149 |  |
-| UI-11 | Heikin Ashi chart type (client feedback 2026-11-20) | in progress | #150 |  |
+| UI-11 | Heikin Ashi chart type (client feedback 2026-11-20) | in review | #150 |  |
 | UI-12 | Log scale (client feedback 2026-11-20) | todo | #151 |  |
 | UI-13 | RSI with its moving average (client feedback 2026-11-20) | todo | #152 |  |
 | UI-14 | Chart image export (client feedback 2026-11-20) | todo | #153 |  |

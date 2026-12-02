@@ -74,6 +74,7 @@ let statuses: SeriesStatus[];
 let feed: ChartFeed;
 let olderAdded: number;
 let nowMs: number;
+let ha: boolean;
 
 beforeEach(() => {
   chart = new FakeChart();
@@ -81,7 +82,9 @@ beforeEach(() => {
   statuses = [];
   olderAdded = 0;
   nowMs = 0;
+  ha = false;
   feed = new ChartFeed({
+    heikinAshi: () => ha,
     onOlder: () => olderAdded++,
     now: () => nowMs,
     chart: () => chart,
@@ -269,5 +272,49 @@ describe('ChartFeed', () => {
       expect(afterReset[0]?.[0]).toEqual([]);
       expect(olderAdded).toBe(0);
     });
+  });
+});
+
+describe('ChartFeed with Heikin Ashi (UI-11)', () => {
+  const ohlc = (time: number, open: number, high: number, low: number, close: number): DisplayBar => ({ time, open, high, low, close, volume: 5 });
+
+  it('hands the chart Heikin Ashi bars and leaves the series raw', () => {
+    ha = true;
+    const calls = init('BTCUSD', MINUTE);
+    latest().load([ohlc(60, 10, 12, 9, 11), ohlc(120, 11, 13, 10, 12.5)]);
+    expect(calls[0]?.map((d) => [d.open, d.high, d.low, d.close, d.volume])).toEqual([
+      [10.5, 12, 9, 10.5, 5],
+      [10.5, 13, 10, 11.625, 5],
+    ]);
+    expect(latest().current[1]).toEqual(ohlc(120, 11, 13, 10, 12.5));
+  });
+
+  it('converts a new live bar from the bar before it, and a revision of the newest again from the same one', () => {
+    ha = true;
+    init('BTCUSD', MINUTE);
+    latest().load([ohlc(60, 10, 12, 9, 11)]);
+    latest().handlers.onEvent({ type: 'bar', bar: ohlc(120, 11, 13, 10, 12.5), index: 1, newest: true });
+    expect(chart.list.map((d) => d.close)).toEqual([10.5, 11.625]);
+    // The same minute revised: still computed from the first bar, not from its own old value.
+    latest().handlers.onEvent({ type: 'bar', bar: ohlc(120, 11, 13, 10, 13), index: 1, newest: true });
+    expect(chart.list.map((d) => [d.open, d.close])).toEqual([
+      [10.5, 10.5],
+      [10.5, 11.75],
+    ]);
+  });
+
+  it('converts a revision of an older bar from the bar before it', () => {
+    ha = true;
+    init('BTCUSD', MINUTE);
+    latest().load([ohlc(60, 10, 12, 9, 11), ohlc(120, 11, 13, 10, 12.5), ohlc(180, 12, 14, 11, 13)]);
+    latest().handlers.onEvent({ type: 'bar', bar: ohlc(120, 11, 13, 10, 13), index: 1, newest: false });
+    expect(chart.list[1]).toMatchObject({ open: 10.5, close: 11.75 });
+  });
+
+  it('is plain candles again when off', () => {
+    ha = false;
+    const calls = init('BTCUSD', MINUTE);
+    latest().load([ohlc(60, 10, 12, 9, 11)]);
+    expect(calls[0]).toEqual([toKLine(ohlc(60, 10, 12, 9, 11))]);
   });
 });

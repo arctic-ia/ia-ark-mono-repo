@@ -19,6 +19,8 @@ import type { BacktestResponse, ChartPreferencesDto, IndicatorSettingsDialog, In
 import type { Timeframe } from '@aia/shared-kernel';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
+import type { ChartType } from '../chart/chart-type.js';
+import { ChartTypeStore } from '../chart/chart-type.js';
 import { DrawingLayer } from '../chart/drawing-layer.js';
 import { DrawingStore, browserStorage } from '../chart/drawing-store.js';
 import { toolByName } from '../chart/drawing-tools.js';
@@ -112,6 +114,9 @@ export function App({ client, live, connection, session, embed }: AppProps) {
   );
   const drawing = useSyncExternalStore(drawings.subscribe, drawings.get);
   const freshness = useMemo(() => new FreshnessTracker(), []);
+  const chartTypes = useMemo(() => new ChartTypeStore(browserStorage, owner), [owner]);
+  const [chartType, setChartType] = useState<ChartType>(() => chartTypes.load());
+  useEffect(() => setChartType(chartTypes.load()), [chartTypes]);
   const watchlists = useMemo(() => new WatchlistStore(browserStorage, owner), [owner]);
   const [watchlist, setWatchlist] = useState<ImportedWatchlist | undefined>(() => watchlists.load());
   useEffect(() => setWatchlist(watchlists.load()), [watchlists]);
@@ -279,9 +284,19 @@ export function App({ client, live, connection, session, embed }: AppProps) {
         timeframe={timeframe}
         onInstrument={chooseInstrument}
         onTimeframe={setTimeframe}
+
         indicators={indicators}
         onIndicator={openIndicator}
         session={session}
+        {...(compact
+          ? {}
+          : {
+              chartType,
+              onChartType: (type: ChartType) => {
+                chartTypes.save(type);
+                setChartType(type);
+              },
+            })}
         {...(compact ? {} : { onImport: () => fileInput.current?.click(), onBacktest: () => setBacktestOpen((open) => !open), backtestOpen, onFeatures: () => setFeaturesOpen(true) })}
       />
       <input
@@ -312,7 +327,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
               <strong>TradingView</strong> {imported.instrument} {imported.timeframe ?? '(timeframe unknown)'}
               {' · '}
               {imported.instrument === instrument.symbol && imported.timeframe === timeframe ? (
-                <span data-testid="import-report">{reportText(importReport, instrument.pricePrecision)}</span>
+                <span data-testid="import-report">{chartType === 'heikin-ashi' ? 'switch to candles to compare bars' : reportText(importReport, instrument.pricePrecision)}</span>
               ) : imported.timeframe !== undefined && instruments.find((i) => i.symbol === imported.instrument)?.included.includes(imported.timeframe) ? (
                 <button
                   type="button"
@@ -371,6 +386,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
           onActivity={(event) => freshness.seen(event)}
           imported={imported}
           onImportReport={setImportReport}
+          chartType={chartType}
           trade={
             backtestRun !== undefined && backtestRun.result.instrument === instrument.symbol && backtestRun.result.timeframe === timeframe
               ? backtestRun.result.trades[backtestRun.index]
