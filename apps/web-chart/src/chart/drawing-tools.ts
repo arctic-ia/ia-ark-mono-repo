@@ -14,6 +14,8 @@ export interface DrawingTool {
   readonly group: DrawingGroup;
   /** How many clicks place it, for the panel's hint. */
   readonly clicks: number;
+  /** The trader can name it (UI-09): the name shows on the line and is saved with it. */
+  readonly labelled?: true;
 }
 
 export const NOTE_TOOL = 'aiaNote';
@@ -23,10 +25,10 @@ export const DRAWING_TOOLS: readonly DrawingTool[] = [
   { name: 'rayLine', label: 'Ray', group: 'lines', clicks: 2 },
   { name: 'aiaArrow', label: 'Arrow', group: 'lines', clicks: 2 },
   { name: 'straightLine', label: 'Extended line', group: 'lines', clicks: 2 },
-  { name: 'horizontalStraightLine', label: 'Horizontal line', group: 'lines', clicks: 1 },
-  { name: 'horizontalRayLine', label: 'Horizontal ray', group: 'lines', clicks: 2 },
+  { name: 'horizontalStraightLine', label: 'Horizontal line', group: 'lines', clicks: 1, labelled: true },
+  { name: 'horizontalRayLine', label: 'Horizontal ray', group: 'lines', clicks: 2, labelled: true },
   { name: 'verticalStraightLine', label: 'Vertical line', group: 'lines', clicks: 1 },
-  { name: 'priceLine', label: 'Price line', group: 'lines', clicks: 1 },
+  { name: 'priceLine', label: 'Price line', group: 'lines', clicks: 1, labelled: true },
   { name: 'parallelStraightLine', label: 'Parallel channel', group: 'lines', clicks: 3 },
   { name: 'fibonacciLine', label: 'Fibonacci retracement', group: 'fibonacci', clicks: 2 },
   { name: 'aiaRectangle', label: 'Rectangle', group: 'shapes', clicks: 2 },
@@ -44,4 +46,9 @@ export const GROUP_LABELS: Readonly<Record<DrawingGroup, string>> = {
 
 export function toolByName(name: string): DrawingTool | undefined {
   return DRAWING_TOOLS.find((t) => t.name === name);
+}
+
+/** Whether the tool's drawings can be named (UI-09). */
+export function isLabelTool(name: string): boolean {
+  return toolByName(name)?.labelled === true;
 }

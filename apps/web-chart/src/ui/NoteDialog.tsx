@@ -1,5 +1,6 @@
-// Asks for a text note's text (UI-01). Save with an empty text, or Cancel on a
-// note just placed, removes the note.
+// Asks for a text note's text (UI-01), or a horizontal line's name (UI-09).
+// Save with an empty text, or Cancel on a note just placed, removes the note;
+// for a line an empty text only clears its name.
 
 import type { FormEvent } from 'react';
 import { useState } from 'react';
@@ -7,11 +8,14 @@ import { useState } from 'react';
 export interface NoteDialogProps {
   readonly text: string;
   readonly isNew: boolean;
+  /** A note, or the name of a horizontal line. */
+  readonly kind?: 'note' | 'label';
   readonly onSave: (text: string) => void;
   readonly onCancel: () => void;
 }
 
-export function NoteDialog({ text, isNew, onSave, onCancel }: NoteDialogProps) {
+export function NoteDialog({ text, isNew, kind = 'note', onSave, onCancel }: NoteDialogProps) {
+  const label = kind === 'label';
   const [value, setValue] = useState(text);
   const save = (event: FormEvent) => {
     event.preventDefault();
@@ -29,9 +33,9 @@ export function NoteDialog({ text, isNew, onSave, onCancel }: NoteDialogProps) {
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.key === 'Escape' && onCancel()}
       >
-        <h2 id="note-title">{isNew ? 'Add a note' : 'Edit note'}</h2>
+        <h2 id="note-title">{label ? 'Line label' : isNew ? 'Add a note' : 'Edit note'}</h2>
         <input
-          aria-label="Note text"
+          aria-label={label ? 'Line label' : 'Note text'}
           data-testid="note-text"
           className="note-input"
           maxLength={200}
