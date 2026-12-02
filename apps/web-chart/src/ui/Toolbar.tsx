@@ -6,6 +6,8 @@
 import type { InstrumentInfo } from '@aia/client-contract';
 import type { Timeframe } from '@aia/shared-kernel';
 
+import type { ChartType } from '../chart/chart-type.js';
+import { CHART_TYPES } from '../chart/chart-type.js';
 import type { Session } from './AuthGate.js';
 
 export interface ToolbarProps {
@@ -26,9 +28,12 @@ export interface ToolbarProps {
   readonly backtestOpen?: boolean;
   /** Opens the list of what the chart offers (UI-07). */
   readonly onFeatures?: () => void;
+  /** Candles, line or Heikin Ashi (UI-11). */
+  readonly chartType?: ChartType;
+  readonly onChartType?: (type: ChartType) => void;
 }
 
-export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTimeframe, indicators = [], onIndicator, session, onImport, onBacktest, backtestOpen = false, onFeatures }: ToolbarProps) {
+export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTimeframe, indicators = [], onIndicator, session, onImport, onBacktest, backtestOpen = false, onFeatures, chartType, onChartType }: ToolbarProps) {
   return (
     <div className="toolbar">
       <select aria-label="Instrument" data-testid="instrument" value={instrument.symbol} onChange={(e) => onInstrument(e.target.value)}>
@@ -57,6 +62,15 @@ export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTi
           );
         })}
       </div>
+      {chartType !== undefined && onChartType !== undefined && (
+        <select aria-label="Chart type" data-testid="chart-type" value={chartType} onChange={(e) => onChartType(e.target.value as ChartType)}>
+          {CHART_TYPES.map((t) => (
+            <option key={t.type} value={t.type}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+      )}
       {indicators.length > 0 && onIndicator !== undefined && (
         // Always shows its prompt: choosing an indicator opens its dialog.
         <select aria-label="Indicators" data-testid="indicators" value="" onChange={(e) => e.target.value !== '' && onIndicator(e.target.value)}>
