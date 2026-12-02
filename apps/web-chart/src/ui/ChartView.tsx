@@ -67,11 +67,13 @@ export interface ChartViewProps {
   readonly linkedCrosshair?: number | undefined;
   /** Candles, a line, or Heikin Ashi bars (UI-11); candles when left out. */
   readonly chartType?: ChartType;
+  /** A logarithmic price axis (UI-12); the normal one when left out. */
+  readonly logScale?: boolean;
 }
 
 const NONE: readonly ShownIndicator[] = [];
 
-export function ChartView({ client, live, instrument, timeframe, onStatus, indicators = NONE, onIndicatorError, drawings, onActivity, imported, onImportReport, trade, index = 0, active = true, onCrosshair, linkedCrosshair, chartType = 'candles' }: ChartViewProps) {
+export function ChartView({ client, live, instrument, timeframe, onStatus, indicators = NONE, onIndicatorError, drawings, onActivity, imported, onImportReport, trade, index = 0, active = true, onCrosshair, linkedCrosshair, chartType = 'candles', logScale = false }: ChartViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<Chart | null>(null);
   const layer = useRef<IndicatorLayer | null>(null);
@@ -92,6 +94,8 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
   const linked = useRef<LinkedCrosshair | null>(null);
   const isActive = useRef(active);
   isActive.current = active;
+  const log = useRef(logScale);
+  log.current = logScale;
   const type = useRef(chartType);
   type.current = chartType;
   /** Whether the bars the chart holds are Heikin Ashi, to know when a change needs them handed over again. */
@@ -121,6 +125,7 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
     created.setDataLoader(feed);
     registerOutputTemplate();
     haApplied.current = type.current === 'heikin-ashi';
+    created.overrideYAxis({ paneId: 'candle_pane', name: log.current ? 'logarithm' : 'normal' });
     created.setStyles({ candle: { type: type.current === 'line' ? 'area' : 'candle_solid' } });
     layer.current = new IndicatorLayer({
       chart: () => chart.current ?? undefined,
@@ -189,6 +194,11 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
       chartNow.resetData();
     }
   }, [chartType]);
+
+  // The price axis: logarithmic or normal.
+  useEffect(() => {
+    chart.current?.overrideYAxis({ paneId: 'candle_pane', name: logScale ? 'logarithm' : 'normal' });
+  }, [logScale]);
 
   const { symbol, pricePrecision, volumePrecision } = instrument;
   useEffect(() => {
