@@ -58,11 +58,18 @@ function setup(saved: Record<string, SavedDrawing[]> = {}) {
   const store = new DrawingStore(() => storage, 'acc');
   for (const [instrument, drawings] of Object.entries(saved)) store.save(instrument, drawings);
   const notes: [string, string, boolean][] = [];
-  const layer = new DrawingLayer({ store, onNote: (id, text, isNew) => notes.push([id, text, isNew]) });
+  const kinds: string[] = [];
+  const layer = new DrawingLayer({
+    store,
+    onNote: (id, text, isNew, kind) => {
+      notes.push([id, text, isNew]);
+      kinds.push(kind);
+    },
+  });
   const chart = new FakeChart();
   layer.attach(chart);
   layer.show('BTCUSD');
-  return { chart, store, layer, notes };
+  return { chart, store, layer, notes, kinds };
 }
 
 /** Starts a tool and returns the overlay id being placed. */
@@ -206,6 +213,42 @@ describe('DrawingLayer', () => {
   it('restores a note with its text', () => {
     const { chart } = setup({ BTCUSD: [{ name: 'aiaNote', points: [P1], text: 'support' }] });
     expect(chart.overlays[0]).toMatchObject({ name: 'aiaNote', extendData: 'support' });
+  });
+
+  it('names a horizontal line by double-click, saves the name, and clears only the name (UI-09)', () => {
+    const { chart, store, layer, notes, kinds } = setup();
+    for (const tool of ['horizontalStraightLine', 'horizontalRayLine', 'priceLine']) {
+      const id = begin(layer, chart, tool);
+      chart.place(id, [P1]);
+      // Placing a line does not ask (nothing was asked yet); the trader names it by double-click.
+      expect(notes).toHaveLength(kinds.length);
+      const asked = notes.length;
+      chart.fire(id, 'onDoubleClick');
+      expect(notes).toHaveLength(asked + 1);
+      expect(kinds.at(-1)).toBe('label');
+      layer.setNoteText(id, '  IA support ');
+      expect(store.load('BTCUSD').at(-1)).toEqual({ name: tool, points: [P1], text: 'IA support' });
+      layer.setNoteText(id, '');
+      expect(chart.overlays.some((o) => o.id === id)).toBe(true);
+      expect(store.load('BTCUSD').at(-1)).toEqual({ name: tool, points: [P1] });
+    }
+  });
+
+  it('does not ask for a name on other lines, or on a locked line', () => {
+    const { chart, layer, notes } = setup();
+    const id = begin(layer, chart, 'segment');
+    chart.place(id, [P1, P2]);
+    chart.fire(id, 'onDoubleClick');
+    const line = begin(layer, chart, 'horizontalStraightLine');
+    chart.place(line, [P1]);
+    layer.setLocked(true);
+    chart.fire(line, 'onDoubleClick');
+    expect(notes).toHaveLength(0);
+  });
+
+  it('restores a horizontal line with its name (UI-09)', () => {
+    const { chart } = setup({ BTCUSD: [{ name: 'horizontalStraightLine', points: [P1], text: 'IA resistance' }] });
+    expect(chart.overlays[0]).toMatchObject({ name: 'horizontalStraightLine', extendData: 'IA resistance' });
   });
 
   it('tells subscribers when its state changes, and only then', () => {

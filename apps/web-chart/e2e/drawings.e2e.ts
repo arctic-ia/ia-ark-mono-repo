@@ -100,6 +100,8 @@ test('a selected drawing is deleted with Delete, but not while drawings are lock
   expect(await drawings(page)).toHaveLength(1);
 
   await page.getByTestId('draw-lock').click();
+  // Two clicks on a horizontal line close together are a double-click, which now names the line (UI-09).
+  await page.waitForTimeout(700);
   await clickChart(page, 0.4, 0.5);
   await page.keyboard.press('Delete');
   await expect.poll(async () => (await drawings(page)).length).toBe(0);
@@ -129,4 +131,37 @@ test('a text note asks for its text; hide and delete all work', async ({ page })
   await page.reload();
   await expect(page.getByTestId('status')).toHaveAttribute('data-series', 'ready');
   expect(await drawings(page)).toEqual([]);
+});
+
+test('a horizontal line can be named; the name shows on the line and survives a reload (UI-09)', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('draw-horizontalStraightLine').click();
+  await clickChart(page, 0.5, 0.5);
+  await expect.poll(async () => (await drawings(page)).length).toBe(1);
+
+  // Placing it does not ask; a double-click on the line does.
+  await expect(page.getByTestId('note-dialog')).toHaveCount(0);
+  const box = await page.getByTestId('chart').boundingBox();
+  if (box === null) throw new Error('no chart');
+  // Let the placing click pass, so the next two clicks are a double-click of their own.
+  await page.waitForTimeout(700);
+  await page.mouse.dblclick(box.x + box.width * 0.4, box.y + box.height * 0.5);
+  await expect(page.getByTestId('note-dialog')).toBeVisible();
+  await page.getByTestId('note-text').fill('IA support');
+  await page.getByTestId('note-save').click();
+  await expect.poll(async () => (await drawings(page))[0]?.text).toBe('IA support');
+
+  await page.reload();
+  await expect(page.getByTestId('status')).toHaveAttribute('data-series', 'ready');
+  await expect.poll(async () => (await drawings(page)).map((d) => [d.name, d.text])).toEqual([['horizontalStraightLine', 'IA support']]);
+
+  // Clearing the name keeps the line.
+  await page.waitForTimeout(700);
+  await page.mouse.dblclick(box.x + box.width * 0.4, box.y + box.height * 0.5);
+  await page.getByTestId('note-text').fill('');
+  await page.getByTestId('note-save').click();
+  await expect.poll(async () => (await drawings(page)).map((d) => [d.name, d.text])).toEqual([['horizontalStraightLine', '']]);
+  await page.reload();
+  await expect(page.getByTestId('status')).toHaveAttribute('data-series', 'ready');
+  await expect.poll(async () => (await drawings(page)).map((d) => d.name)).toEqual(['horizontalStraightLine']);
 });
