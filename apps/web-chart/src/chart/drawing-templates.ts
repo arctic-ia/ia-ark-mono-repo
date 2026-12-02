@@ -42,6 +42,29 @@ const circle: OverlayTemplate = {
   },
 };
 
+/** An arrow from the first click to the second, with a filled head at the second. */
+const arrow: OverlayTemplate = {
+  name: 'aiaArrow',
+  totalStep: 3,
+  needDefaultPointFigure: true,
+  needDefaultXAxisFigure: true,
+  needDefaultYAxisFigure: true,
+  styles: { line: { color: '#2563eb', size: 2 }, polygon: { style: 'fill', color: '#2563eb' } },
+  createPointFigures: ({ coordinates }) => {
+    const [tail, head] = coordinates;
+    if (tail === undefined || head === undefined) return [];
+    const angle = Math.atan2(head.y - tail.y, head.x - tail.x);
+    const wing = (turn: number): Coordinate => ({ x: head.x - ARROW_HEAD * Math.cos(angle + turn), y: head.y - ARROW_HEAD * Math.sin(angle + turn) });
+    return [
+      { type: 'line', attrs: { coordinates: [tail, head] } },
+      { type: 'polygon', attrs: { coordinates: [head, wing(ARROW_SPREAD), wing(-ARROW_SPREAD)] } },
+    ];
+  },
+};
+
+const ARROW_HEAD = 14;
+const ARROW_SPREAD = Math.PI / 7;
+
 const triangle: OverlayTemplate = {
   name: 'aiaTriangle',
   totalStep: 4,
@@ -119,6 +142,7 @@ export function registerDrawingTemplates(): void {
   registerOverlay(rectangle);
   registerOverlay(circle);
   registerOverlay(triangle);
+  registerOverlay(arrow);
   registerOverlay(note);
   for (const tool of DRAWING_TOOLS) {
     if (tool.labelled !== true) continue;
