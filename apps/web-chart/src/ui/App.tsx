@@ -103,8 +103,8 @@ const MAX_PANES = 4;
 const SAVE_AFTER_MS = 1_000;
 
 /** What is saved: the layout and the active pane. An embedded chart keeps the saved layout as it was. */
-function savedOf(layout: LayoutState, theme: ChartPreferencesDto['theme'], compact: boolean, keep: ChartPreferencesDto['layout']): ChartPreferencesDto {
-  const body = toSaved(layout, theme);
+function savedOf(layout: LayoutState, theme: ChartPreferencesDto['theme'], compact: boolean, keep: ChartPreferencesDto['layout'], logScale: boolean): ChartPreferencesDto {
+  const body = { ...toSaved(layout, theme), ...(logScale ? { logScale: true } : {}) };
   return compact && keep !== undefined ? { ...body, layout: keep } : body;
 }
 
@@ -113,6 +113,8 @@ export function App({ client, live, connection, session, embed }: AppProps) {
   const [instruments, setInstruments] = useState<readonly InstrumentInfo[]>();
   const [failure, setFailure] = useState<string>();
   const [layout, setLayout] = useState<LayoutState>();
+  /** The price axis is logarithmic (UI-12), for every chart; saved with the preferences. */
+  const [logScale, setLogScale] = useState(false);
   const [statuses, setStatuses] = useState<readonly SeriesStatus[]>([]);
   /** The bar time (ms) the mouse is over in a pane while the crosshair link is on, and which pane it is. */
   const [crosshair, setCrosshair] = useState<{ readonly pane: number; readonly at: number } | undefined>();
@@ -179,11 +181,12 @@ export function App({ client, live, connection, session, embed }: AppProps) {
         setInstruments(list);
         theme.current = preferences.theme;
         loadedLayout.current = preferences.layout;
+        setLogScale(preferences.logScale === true);
         const start = startingLayout(list, preferences, embed?.requested);
         if (start !== undefined) {
           // An embedded chart shows one chart, whatever was saved.
           const opened = compact ? changeKind(start, 'single') : start;
-          lastSaved.current = JSON.stringify(savedOf(opened, theme.current, compact, loadedLayout.current));
+          lastSaved.current = JSON.stringify(savedOf(opened, theme.current, compact, loadedLayout.current, preferences.logScale === true));
           setLayout(opened);
         }
       },
@@ -197,7 +200,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
   // Each new choice is saved once the trader pauses; a failed save never stops the chart.
   useEffect(() => {
     if (layout === undefined) return undefined;
-    const body = savedOf(layout, theme.current, compact, loadedLayout.current);
+    const body = savedOf(layout, theme.current, compact, loadedLayout.current, logScale);
     const text = JSON.stringify(body);
     if (lastSaved.current === text) return undefined;
     const timer = setTimeout(() => {
@@ -205,7 +208,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
       client.savePreferences(body).catch((error: unknown) => console.warn(`preferences not saved: ${error instanceof Error ? error.message : String(error)}`));
     }, SAVE_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [client, layout, compact]);
+  }, [client, layout, compact, logScale]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -331,6 +334,8 @@ export function App({ client, live, connection, session, embed }: AppProps) {
                 setCrosshair(undefined);
                 setLayout((l) => (l === undefined ? l : setLinkCrosshair(l, on)));
               },
+              logScale,
+              onLogScale: setLogScale,
               chartType,
               onChartType: (type: ChartType) => {
                 chartTypes.save(type);
@@ -441,6 +446,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
                   imported={isActive ? imported : undefined}
                   onImportReport={isActive ? setImportReport : undefined}
                   chartType={chartType}
+                  logScale={logScale}
                   trade={
                     isActive && backtestRun !== undefined && backtestRun.result.instrument === pane.symbol && backtestRun.result.timeframe === pane.timeframe
                       ? backtestRun.result.trades[backtestRun.index]

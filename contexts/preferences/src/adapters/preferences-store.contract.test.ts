@@ -98,4 +98,14 @@ describe.each(stores)('%s preferences store', (name, make) => {
     await s.put(account(5), { instrument: 'ETHUSD', timeframe: '5m' });
     expect(await s.get(account(5))).toEqual({ instrument: 'ETHUSD', timeframe: '5m' });
   });
+
+  it.skipIf(store === undefined)('reads back the log scale choice, true and false, and drops it when a later save has none (UI-12)', async () => {
+    const s = store as PreferencesStorePort;
+    await s.put(account(6), { instrument: 'BTCUSD', logScale: true });
+    expect(await s.get(account(6))).toEqual({ instrument: 'BTCUSD', logScale: true });
+    await s.put(account(6), { instrument: 'BTCUSD', logScale: false });
+    expect(await s.get(account(6))).toEqual({ instrument: 'BTCUSD', logScale: false });
+    await s.put(account(6), { instrument: 'BTCUSD' });
+    expect(await s.get(account(6))).toEqual({ instrument: 'BTCUSD' });
+  });
 });

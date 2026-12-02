@@ -2,7 +2,7 @@
 // users table (`aia-<env>-users` on AWS, `aia-users` locally), beside the
 // account's own items, so one read by key loads them:
 //
-//   ACCOUNT#<id> / PREFS    instrument?, timeframe?, theme?, layout? (UI-21: JSON text)
+//   ACCOUNT#<id> / PREFS    instrument?, timeframe?, theme?, layout? (UI-21: JSON text), logScale? (UI-12: boolean)
 //
 // The table and its client are passed in; access creates the table locally
 // and CDK on AWS.
@@ -17,6 +17,7 @@ import { parsePreferences } from '../domain/chart-preferences.js';
 const FIELDS = ['instrument', 'timeframe', 'theme'] as const;
 /** The layout is stored as JSON text, so no new attribute type or permission is needed. */
 const LAYOUT = 'layout';
+const LOG_SCALE = 'logScale';
 
 const key = (accountId: string): Record<string, AttributeValue> => ({ pk: { S: `ACCOUNT#${accountId}` }, sk: { S: 'PREFS' } });
 
@@ -30,12 +31,14 @@ export class DynamoPreferencesStore implements PreferencesStorePort {
     const result = await this.client.send(new GetItemCommand({ TableName: this.table, Key: key(accountId) }));
     const item = result.Item;
     if (item === undefined) return undefined;
-    const fields: Record<string, string> = {};
+    const fields: Record<string, unknown> = {};
     for (const name of FIELDS) {
       const value = item[name]?.S;
       if (value !== undefined) fields[name] = value;
     }
     const layout = item[LAYOUT]?.S;
+    const logScale = item[LOG_SCALE]?.BOOL;
+    if (logScale !== undefined) fields[LOG_SCALE] = logScale;
     // Read back through the same check, so a value no longer valid is dropped, not served.
     const parsed = parsePreferences({ ...fields, ...(layout === undefined ? {} : { layout: safeJson(layout) }) });
     if (parsed.ok) return parsed.value;
@@ -50,6 +53,7 @@ export class DynamoPreferencesStore implements PreferencesStorePort {
       const value = preferences[name];
       if (value !== undefined) item[name] = { S: value };
     }
+    if (preferences.logScale !== undefined) item[LOG_SCALE] = { BOOL: preferences.logScale };
     if (preferences.layout !== undefined) item[LAYOUT] = { S: JSON.stringify(preferences.layout) };
     await this.client.send(new PutItemCommand({ TableName: this.table, Item: item }));
   }

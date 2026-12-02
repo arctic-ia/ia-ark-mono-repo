@@ -145,3 +145,36 @@ test('a 2x2 layout, each pane with its own instrument and timeframe, comes back 
   await expect.poll(() => titles(other)).toEqual(expected);
   await fresh.close();
 });
+
+// UI-12 done-check: the log scale choice is saved with the account and survives a reload.
+test('the logarithmic price scale is saved and comes back after a reload', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('sign-in-switch').click();
+  const email = `log-${Date.now()}@example.com`;
+  await page.getByTestId('email').fill(email);
+  await page.getByTestId('password').fill(PASSWORD);
+  await page.getByTestId('sign-in-submit').click();
+  await expect(page.getByTestId('account-email')).toHaveText(email);
+  await expect(page.getByTestId('status')).toHaveAttribute('data-series', 'ready');
+
+  const axis = () => page.evaluate(() => window.__aiaChart?.getYAxes({ paneId: 'candle_pane' })[0]?.name);
+  await expect.poll(axis).toBe('normal');
+  const saved = page.waitForResponse((r) => r.url().endsWith('/preferences') && r.request().method() === 'PUT' && (r.request().postData() ?? '').includes('"logScale":true'));
+  await page.getByTestId('log-scale').click();
+  await expect.poll(axis).toBe('logarithm');
+  expect((await saved).status()).toBe(204);
+
+  await page.reload();
+  await expect(page.getByTestId('status')).toHaveAttribute('data-series', 'ready');
+  await expect(page.getByTestId('log-scale')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(axis).toBe('logarithm');
+
+  // Off again: saved as off, and off after a reload.
+  const savedOff = page.waitForResponse((r) => r.url().endsWith('/preferences') && r.request().method() === 'PUT' && !(r.request().postData() ?? '').includes('logScale'));
+  await page.getByTestId('log-scale').click();
+  await expect.poll(axis).toBe('normal');
+  expect((await savedOff).status()).toBe(204);
+  await page.reload();
+  await expect(page.getByTestId('log-scale')).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(axis).toBe('normal');
+});

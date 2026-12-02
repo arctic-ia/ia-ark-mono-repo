@@ -33,6 +33,9 @@ export interface ToolbarProps {
   /** Candles, line or Heikin Ashi (UI-11). */
   readonly chartType?: ChartType;
   readonly onChartType?: (type: ChartType) => void;
+  /** A logarithmic price axis (UI-12). */
+  readonly logScale?: boolean;
+  readonly onLogScale?: (on: boolean) => void;
   /** The charts on screen (UI-21) and how to change them; left out in an embed. */
   readonly layout?: LayoutState;
   readonly onLayout?: (kind: LayoutKind) => void;
@@ -40,7 +43,7 @@ export interface ToolbarProps {
   readonly onLinkCrosshair?: (on: boolean) => void;
 }
 
-export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTimeframe, indicators = [], onIndicator, session, onImport, onBacktest, backtestOpen = false, onFeatures, chartType, onChartType, layout, onLayout, onLinkInstrument, onLinkCrosshair }: ToolbarProps) {
+export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTimeframe, indicators = [], onIndicator, session, onImport, onBacktest, backtestOpen = false, onFeatures, chartType, onChartType, logScale, onLogScale, layout, onLayout, onLinkInstrument, onLinkCrosshair }: ToolbarProps) {
   return (
     <div className="toolbar">
       <select aria-label="Instrument" data-testid="instrument" value={instrument.symbol} onChange={(e) => onInstrument(e.target.value)}>
@@ -96,6 +99,11 @@ export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTi
             </option>
           ))}
         </select>
+      )}
+      {logScale !== undefined && onLogScale !== undefined && (
+        <button type="button" data-testid="log-scale" aria-pressed={logScale} title="Logarithmic price scale" onClick={() => onLogScale(!logScale)}>
+          Log
+        </button>
       )}
       {indicators.length > 0 && onIndicator !== undefined && (
         // Always shows its prompt: choosing an indicator opens its dialog.
