@@ -6,7 +6,8 @@ import type { Indicator, KLineData } from 'klinecharts';
 import { registerIndicator } from 'klinecharts';
 
 import type { OverlayRow } from './indicator-overlay.js';
-import { OUTPUT_TEMPLATE, overlayMarkers, overlayPoints, overlayRows } from './indicator-overlay.js';
+import { OUTPUT_TEMPLATE, overlayMarkers, overlayOrder, overlayPoints, overlayRows } from './indicator-overlay.js';
+import { stackOffsets } from './marker-stacks.js';
 
 const LONG = '#16a34a';
 const SHORT = '#dc2626';
@@ -28,11 +29,19 @@ export function registerOutputTemplate(): void {
     draw: ({ ctx, chart, indicator, xAxis, yAxis }) => {
       const { from, to } = chart.getVisibleRange();
       const bars = chart.getDataList().slice(Math.max(0, from), to);
-      for (const { timestamp, marker } of overlayMarkers(bars, overlayPoints.get(indicator.id))) {
+      // Markers of every indicator on the chart stack together (marker-stacks.ts), so this one
+      // sees where the others' markers sit; the order is the order the indicators were added.
+      const all = [...overlayPoints.entries()]
+        .sort(([a], [b]) => (overlayOrder.get(a) ?? 0) - (overlayOrder.get(b) ?? 0))
+        .flatMap(([id, data]) => overlayMarkers(bars, data).map((m) => ({ id, ...m })));
+      const offsets = stackOffsets(all.map((m) => ({ timestamp: m.timestamp, side: m.marker.side, labelled: m.marker.text !== undefined })));
+      all.forEach(({ id, timestamp, marker }, index) => {
+        if (id !== indicator.id) return;
         const x = xAxis.convertTimestampToPixel(timestamp);
         const below = marker.side === 'below';
-        const tip = yAxis.convertToPixel(marker.price) + (below ? 4 : -4);
-        const base = tip + (below ? 10 : -10);
+        const away = below ? 1 : -1;
+        const tip = yAxis.convertToPixel(marker.price) + away * (4 + (offsets[index] ?? 0));
+        const base = tip + away * 10;
         ctx.fillStyle = below ? LONG : SHORT;
         ctx.beginPath();
         ctx.moveTo(x, tip);
@@ -44,9 +53,9 @@ export function registerOutputTemplate(): void {
           ctx.font = '11px system-ui, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = below ? 'top' : 'bottom';
-          ctx.fillText(marker.text, x, base + (below ? 2 : -2));
+          ctx.fillText(marker.text, x, base + away * 2);
         }
-      }
+      });
       // false: KLineChart still draws the line figures.
       return false;
     },
