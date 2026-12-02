@@ -67,11 +67,13 @@ export interface ChartViewProps {
   readonly linkedCrosshair?: number | undefined;
   /** Candles, a line, or Heikin Ashi bars (UI-11); candles when left out. */
   readonly chartType?: ChartType;
+  /** Told when this pane's chart exists (and with undefined when it goes), for the image export (UI-14). */
+  readonly onChart?: ((chart: Chart | undefined) => void) | undefined;
 }
 
 const NONE: readonly ShownIndicator[] = [];
 
-export function ChartView({ client, live, instrument, timeframe, onStatus, indicators = NONE, onIndicatorError, drawings, onActivity, imported, onImportReport, trade, index = 0, active = true, onCrosshair, linkedCrosshair, chartType = 'candles' }: ChartViewProps) {
+export function ChartView({ client, live, instrument, timeframe, onStatus, indicators = NONE, onIndicatorError, drawings, onActivity, imported, onImportReport, trade, index = 0, active = true, onCrosshair, linkedCrosshair, chartType = 'candles', onChart }: ChartViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<Chart | null>(null);
   const layer = useRef<IndicatorLayer | null>(null);
@@ -92,6 +94,8 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
   const linked = useRef<LinkedCrosshair | null>(null);
   const isActive = useRef(active);
   isActive.current = active;
+  const chartCallback = useRef(onChart);
+  chartCallback.current = onChart;
   const type = useRef(chartType);
   type.current = chartType;
   /** Whether the bars the chart holds are Heikin Ashi, to know when a change needs them handed over again. */
@@ -133,6 +137,7 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
     tradeLayer.current.show(shownTrade.current);
     registerDrawingTemplates();
     drawings?.attach(created);
+    chartCallback.current?.(created);
     if (isActive.current) window.__aiaChart = created;
     (window.__aiaCharts ??= [])[index] = created;
     linked.current = new LinkedCrosshair(() => chart.current ?? undefined);
@@ -154,6 +159,7 @@ export function ChartView({ client, live, instrument, timeframe, onStatus, indic
       resize.disconnect();
       created.unsubscribeAction('onCrosshairChange', onMove);
       element.removeEventListener('mouseleave', onLeave);
+      chartCallback.current?.(undefined);
       linked.current = null;
       if (window.__aiaCharts?.[index] === created) delete window.__aiaCharts[index];
       drawings?.attach(undefined);

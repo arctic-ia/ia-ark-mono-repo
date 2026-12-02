@@ -21,11 +21,13 @@
 
 import type { BacktestResponse, ChartPreferencesDto, IndicatorSettingsDialog, IndicatorsResponse, InstrumentInfo, SettingsAccepted } from '@aia/client-contract';
 import type { Timeframe } from '@aia/shared-kernel';
+import type { Chart } from 'klinecharts';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import type { ChartType } from '../chart/chart-type.js';
 import { ChartTypeStore } from '../chart/chart-type.js';
 import { DrawingLayer } from '../chart/drawing-layer.js';
+import { chartPng, download, exportCaption, exportFileName } from '../chart/image-export.js';
 import type { LayoutKind, LayoutState } from '../chart/layout.js';
 import { activate, changeKind, setInstrument, setLinkCrosshair, setLinkInstrument, setTimeframe as setPaneTimeframe, startingLayout, toSaved } from '../chart/layout.js';
 import { DrawingStore, browserStorage } from '../chart/drawing-store.js';
@@ -235,6 +237,21 @@ export function App({ client, live, connection, session, embed }: AppProps) {
   const instrument = instruments?.find((i) => i.symbol === symbol);
 
   /** The active pane shows this instrument (with this timeframe, if the instrument has it); with the link on, every pane's instrument changes. */
+  /** Each pane's chart, for the image export (UI-14). */
+  const charts = useRef<(Chart | undefined)[]>([]);
+  const [exportError, setExportError] = useState<string>();
+  const exportImage = () => {
+    const chart = charts.current[layout?.active ?? 0];
+    const pane = layout?.panes[layout.active];
+    if (chart === undefined || pane === undefined) return;
+    const now = new Date();
+    setExportError(undefined);
+    chartPng(chart, exportCaption(pane.symbol, pane.timeframe, now), window.devicePixelRatio || 1).then(
+      (blob) => download(blob, exportFileName(pane.symbol, pane.timeframe, now)),
+      (error: unknown) => setExportError(error instanceof Error ? error.message : 'the image could not be made'),
+    );
+  };
+
   const showOnActive = (chosen: InstrumentInfo, wanted?: Timeframe) =>
     setLayout((l) => {
       if (l === undefined) return l;
@@ -331,6 +348,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
                 setCrosshair(undefined);
                 setLayout((l) => (l === undefined ? l : setLinkCrosshair(l, on)));
               },
+              onExport: exportImage,
               chartType,
               onChartType: (type: ChartType) => {
                 chartTypes.save(type);
@@ -441,6 +459,7 @@ export function App({ client, live, connection, session, embed }: AppProps) {
                   imported={isActive ? imported : undefined}
                   onImportReport={isActive ? setImportReport : undefined}
                   chartType={chartType}
+                  onChart={(c) => (charts.current[i] = c)}
                   trade={
                     isActive && backtestRun !== undefined && backtestRun.result.instrument === pane.symbol && backtestRun.result.timeframe === pane.timeframe
                       ? backtestRun.result.trades[backtestRun.index]
@@ -486,6 +505,11 @@ export function App({ client, live, connection, session, embed }: AppProps) {
       <div className="status" data-testid="status" data-connection={state} data-series={status.state}>
         <FreshnessBadge tracker={freshness} connection={state} timeframe={timeframe} />
         {drawing.tool !== undefined && <span data-testid="drawing-hint">{hintFor(drawing.tool)}</span>}
+        {exportError !== undefined && (
+          <span role="alert" data-testid="export-error">
+            {exportError}
+          </span>
+        )}
         {status.state === 'loading' && <span>Loading bars…</span>}
         {status.state === 'error' && (
           <span role="alert">

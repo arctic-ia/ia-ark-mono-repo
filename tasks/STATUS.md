@@ -72,7 +72,7 @@ Updated by Claude at the start and end of each task (`/start-task`, `/handoff`) 
 | UI-11 | Heikin Ashi chart type (client feedback 2026-11-20) | in review | #150 | #173 |
 | UI-12 | Log scale (client feedback 2026-11-20) | todo | #151 |  |
 | UI-13 | RSI with its moving average (client feedback 2026-11-20) | todo | #152 |  |
-| UI-14 | Chart image export (client feedback 2026-11-20) | in progress | #153 |  |
+| UI-14 | Chart image export (client feedback 2026-11-20) | in review | #153 |  |
 | UI-15 | Share link for a chart (client feedback 2026-11-20) | todo | #154 |  |
 | UI-16 | Instruments for ratio charts: MSTR and SOLUSD (client feedback 2026-11-20) | todo | #155 |  |
 | UI-17 | Ratio symbols as the main chart (client feedback 2026-11-20) | todo | #156 |  |
