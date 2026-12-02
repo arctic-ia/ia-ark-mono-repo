@@ -148,6 +148,19 @@ describe('cooking 1D, 1W and 1M (M1-08a)', () => {
       [barTimeFromUtcParts(2025, 1, 2, 14, 30), 12],
     ]);
   });
+  it('a week that crosses an ordinary month start is rebuilt whole when the next month is cooked (M1-08b)', async () => {
+    // Mon Mar 31 and Tue Apr 1 2025 (EDT: the open is 13:30 UTC). Midnight UTC of Apr 1 is 20:00 on Mar 31 in New York, after the close.
+    const open = (month: number, day: number, shares: number): Bar => ({
+      time: barTimeFromUtcParts(2025, month, day, 13, 30), open: price(10_000), high: price(10_050), low: price(9_950), close: price(10_000), volume: volume(shares),
+    });
+    const source = new Source([open(3, 31, 1), open(4, 1, 2)]);
+    const store = new PartitionStore();
+    const cook = new CookIntraday({ source, store, calendar: nyseCalendar() });
+    await cook.cookPartition(NVDA, '2025-03');
+    await cook.cookPartition(NVDA, '2025-04');
+    const week = await store.getRange('NVDA', '1W', barTimeFromUtcParts(2025, 3, 1, 0, 0), barTimeFromUtcParts(2025, 6, 1, 0, 0));
+    expect(week.map((b) => [b.time, b.volume])).toEqual([[barTimeFromUtcParts(2025, 3, 31, 13, 30), 3]]);
+  });
 });
 
 describe('reading 1D, 1W and 1M: settled bars plus the tail (M1-08a)', () => {
