@@ -67,7 +67,7 @@ Updated by Claude at the start and end of each task (`/start-task`, `/handoff`) 
 | UI-06 | Backtesting dashboard and simulator (client feedback 2026-11-20) | in review | #145 | #162 |
 | UI-07 | Settings page feature list (client feedback 2026-11-20) | in review | #146 | #165 |
 | UI-08 | Readable markers when several signal components are on (client feedback 2026-11-20) | todo | #147 |  |
-| UI-09 | Labels on horizontal lines (client feedback 2026-11-20) | todo | #148 |  |
+| UI-09 | Labels on horizontal lines (client feedback 2026-11-20) | in progress | #148 |  |
 | UI-10 | Arrow drawing and the remaining drawing tools (client feedback 2026-11-20) | todo | #149 |  |
 | UI-11 | Heikin Ashi chart type (client feedback 2026-11-20) | todo | #150 |  |
 | UI-12 | Log scale (client feedback 2026-11-20) | todo | #151 |  |
