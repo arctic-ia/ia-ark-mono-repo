@@ -162,6 +162,11 @@ describe('access', () => {
     expect(env).toMatchObject({ AIA_S3_ENDPOINT: 'aws', AIA_DYNAMODB_ENDPOINT: 'aws', AIA_HOST: '0.0.0.0', AIA_PORT: '8080' });
     expect(env['AIA_TRUSTED_PROXIES']).toBe('2');
   });
+
+  it('tells only the platform to load the staged indicator package (D-14)', () => {
+    expect(environmentOf('platform')['AIA_INDICATORS']).toBe('.indicators/src/index.ts');
+    expect(environmentOf('hydration')['AIA_INDICATORS']).toBeUndefined();
+  });
 });
 
 describe('network', () => {
