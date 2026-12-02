@@ -38,6 +38,8 @@ export interface ChartPreferences {
   readonly instrument?: string;
   readonly timeframe?: Timeframe;
   readonly theme?: Theme;
+  /** The price axis is logarithmic (UI-12); absent means the normal axis. */
+  readonly logScale?: boolean;
   /** Absent means one chart. `instrument` and `timeframe` mirror the active pane. */
   readonly layout?: ChartLayout;
 }
@@ -45,7 +47,7 @@ export interface ChartPreferences {
 /** Our instrument symbols (BTCUSD, NVDA): short, letters, digits and a few separators. */
 const SYMBOL = /^[A-Za-z0-9._:-]{1,32}$/;
 
-const FIELDS = new Set(['instrument', 'timeframe', 'theme', 'layout']);
+const FIELDS = new Set(['instrument', 'timeframe', 'theme', 'layout', 'logScale']);
 
 export type PreferencesParse = { readonly ok: true; readonly value: ChartPreferences } | { readonly ok: false; readonly message: string };
 
@@ -84,7 +86,7 @@ export function parsePreferences(input: unknown): PreferencesParse {
   const unknown = Object.keys(fields).find((name) => !FIELDS.has(name));
   if (unknown !== undefined) return { ok: false, message: `unknown field "${unknown}"` };
 
-  const { instrument, timeframe, theme, layout } = fields;
+  const { instrument, timeframe, theme, layout, logScale } = fields;
   if (instrument !== undefined && (typeof instrument !== 'string' || !SYMBOL.test(instrument))) {
     return { ok: false, message: 'instrument must be a symbol such as BTCUSD' };
   }
@@ -92,6 +94,7 @@ export function parsePreferences(input: unknown): PreferencesParse {
     return { ok: false, message: 'timeframe must be one of 1m, 5m, 15m, 1h, 4h, 1D, 1W, 1M' };
   }
   if (theme !== undefined && (typeof theme !== 'string' || !isTheme(theme))) return { ok: false, message: 'theme must be light or dark' };
+  if (logScale !== undefined && typeof logScale !== 'boolean') return { ok: false, message: 'logScale must be true or false' };
   const parsedLayout = layout === undefined ? undefined : parseLayout(layout);
   if (parsedLayout !== undefined && !parsedLayout.ok) return { ok: false, message: parsedLayout.message };
   return {
@@ -101,6 +104,7 @@ export function parsePreferences(input: unknown): PreferencesParse {
       ...(instrument === undefined ? {} : { instrument }),
       ...(timeframe === undefined ? {} : { timeframe }),
       ...(theme === undefined ? {} : { theme }),
+      ...(logScale === undefined ? {} : { logScale }),
     } as ChartPreferences,
   };
 }

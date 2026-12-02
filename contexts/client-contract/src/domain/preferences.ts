@@ -32,4 +32,6 @@ export interface ChartPreferencesDto {
   readonly theme?: 'light' | 'dark';
   /** The multi-chart layout (UI-21); absent means one chart. `instrument` and `timeframe` mirror the active pane. */
   readonly layout?: ChartLayoutDto;
+  /** The price axis is logarithmic (UI-12); absent means the normal axis. */
+  readonly logScale?: boolean;
 }

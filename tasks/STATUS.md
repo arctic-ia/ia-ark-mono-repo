@@ -70,7 +70,7 @@ Updated by Claude at the start and end of each task (`/start-task`, `/handoff`) 
 | UI-09 | Labels on horizontal lines (client feedback 2026-11-20) | in review | #148 | #170 |
 | UI-10 | Arrow drawing and the remaining drawing tools (client feedback 2026-11-20) | in review | #149 | #172 |
 | UI-11 | Heikin Ashi chart type (client feedback 2026-11-20) | in review | #150 | #173 |
-| UI-12 | Log scale (client feedback 2026-11-20) | todo | #151 |  |
+| UI-12 | Log scale (client feedback 2026-11-20) | in review | #151 |  |
 | UI-13 | RSI with its moving average (client feedback 2026-11-20) | todo | #152 |  |
 | UI-14 | Chart image export (client feedback 2026-11-20) | in review | #153 |  |
 | UI-15 | Share link for a chart (client feedback 2026-11-20) | todo | #154 |  |

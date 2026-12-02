@@ -54,4 +54,16 @@ describe('parsePreferences', () => {
       expect(bad(null)).toBe(false);
     });
   });
+
+  describe('log scale (UI-12)', () => {
+    it('accepts true or false beside the other fields, and none', () => {
+      expect(parsePreferences({ logScale: true, instrument: 'BTCUSD' })).toEqual({ ok: true, value: { instrument: 'BTCUSD', logScale: true } });
+      expect(parsePreferences({ logScale: false })).toEqual({ ok: true, value: { logScale: false } });
+      expect(parsePreferences({})).toEqual({ ok: true, value: {} });
+    });
+
+    it('refuses anything but a boolean', () => {
+      for (const logScale of ['true', 1, null, {}]) expect(parsePreferences({ logScale }).ok).toBe(false);
+    });
+  });
 });
