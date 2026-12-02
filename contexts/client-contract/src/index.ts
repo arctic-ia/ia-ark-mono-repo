@@ -37,7 +37,7 @@ export type {
 export { INDICATOR_OUTPUT_DEFAULT_LIMIT, INDICATOR_OUTPUT_MAX_LIMIT } from './domain/indicator-outputs.js';
 export type { AccountInfo, SessionResponse } from './domain/auth.js';
 export type { UsageRecordView, UsageResponse } from './domain/usage.js';
-export type { ChartPreferencesDto } from './domain/preferences.js';
+export type { ChartLayoutDto, ChartPreferencesDto, PaneChoiceDto } from './domain/preferences.js';
 export type {
   BacktestDirections,
   BacktestOpenView,
