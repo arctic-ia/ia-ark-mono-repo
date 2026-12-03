@@ -33,6 +33,8 @@ export interface ToolbarProps {
   /** Candles, line or Heikin Ashi (UI-11). */
   readonly chartType?: ChartType;
   readonly onChartType?: (type: ChartType) => void;
+  /** Downloads the chart as an image (UI-14). */
+  readonly onExport?: () => void;
   /** A logarithmic price axis (UI-12). */
   readonly logScale?: boolean;
   readonly onLogScale?: (on: boolean) => void;
@@ -43,7 +45,7 @@ export interface ToolbarProps {
   readonly onLinkCrosshair?: (on: boolean) => void;
 }
 
-export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTimeframe, indicators = [], onIndicator, session, onImport, onBacktest, backtestOpen = false, onFeatures, chartType, onChartType, logScale, onLogScale, layout, onLayout, onLinkInstrument, onLinkCrosshair }: ToolbarProps) {
+export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTimeframe, indicators = [], onIndicator, session, onImport, onBacktest, backtestOpen = false, onFeatures, chartType, onChartType, logScale, onLogScale, onExport, layout, onLayout, onLinkInstrument, onLinkCrosshair }: ToolbarProps) {
   return (
     <div className="toolbar">
       <select aria-label="Instrument" data-testid="instrument" value={instrument.symbol} onChange={(e) => onInstrument(e.target.value)}>
@@ -124,6 +126,11 @@ export function Toolbar({ instruments, instrument, timeframe, onInstrument, onTi
       {onImport !== undefined && (
         <button type="button" data-testid="import-tradingview" title="Import chart data (.csv) or a watchlist (.txt) exported from TradingView" onClick={onImport}>
           Import from TradingView
+        </button>
+      )}
+      {onExport !== undefined && (
+        <button type="button" data-testid="export-image" title="Download the chart as a PNG image" onClick={onExport}>
+          Image
         </button>
       )}
       {onFeatures !== undefined && (
