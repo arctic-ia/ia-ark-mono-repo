@@ -23,7 +23,7 @@ describe('stock refresh', () => {
     expect(refreshCommand(['NVDA', 'AMD'])).toEqual(['tsx', 'apps/hydration/src/backfill.ts', '--symbol', 'NVDA', '--symbol', 'AMD']);
   });
 
-  it('reads the real feed plan: all 13 stocks', () => {
-    expect(stockSymbols()).toHaveLength(13);
+  it('reads the real feed plan: all 14 stocks', () => {
+    expect(stockSymbols()).toHaveLength(14);
   });
 });

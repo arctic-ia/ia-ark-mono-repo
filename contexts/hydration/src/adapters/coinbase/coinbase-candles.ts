@@ -37,6 +37,7 @@ export const COINBASE_BASE_URL = 'https://api.exchange.coinbase.com';
 const PRODUCTS: Readonly<Record<string, string>> = {
   BTCUSD: 'BTC-USD',
   ETHUSD: 'ETH-USD',
+  SOLUSD: 'SOL-USD',
 };
 
 export function coinbaseProduct(symbol: string): string {

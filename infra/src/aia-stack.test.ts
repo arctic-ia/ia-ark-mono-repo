@@ -120,7 +120,7 @@ describe('access', () => {
     const command = (JSON.parse(target?.Input ?? '{}') as { containerOverrides: { name: string; command: string[] }[] }).containerOverrides[0];
     expect(command?.name).toBe('hydration');
     expect(command?.command.slice(0, 2)).toEqual(['tsx', 'apps/hydration/src/backfill.ts']);
-    expect(command?.command.filter((c) => c === '--symbol')).toHaveLength(13);
+    expect(command?.command.filter((c) => c === '--symbol')).toHaveLength(14);
 
     const granted = statements('StockRefreshSchedulerRole');
     expect(granted.flatMap(actions).sort()).toEqual(['ecs:RunTask', 'ecs:TagResource', 'iam:PassRole', 'iam:PassRole']);
