@@ -201,6 +201,12 @@ Settled choices the client may ask about.
 - **Affects:** one new scheduler role in AWS (the stack had exactly four task roles; the check now says four plus this one). It can only start the hydration task and pass its two roles. Each run costs a few Massive requests per stock, within the free plan's pace. It is not real time.
 - **Closes when:** a live stock stream replaces it for the stocks that have one (M1-07b, OI-28); the schedule can then be dropped or kept as a safety net.
 
+**D-18 · Ratio charts only between instruments of the same kind** (2026-12-02, Sham; UI-17)
+- **What:** a ratio symbol (ETH/BTC, SOL/BTC, MSTR/TSLA, found by searching "ETH/BTC" or "BTC/ETH") is built only from two instruments of the same kind: two cryptos, or two stocks. A stock over a crypto (MSTR/BTC) or a crypto over a stock is not offered.
+- **Why:** stocks trade in market sessions and crypto trades all day, so the two have no shared 1-minute grid to divide on; any rule for filling the gaps would be a guess. Sham decided against it rather than choose one.
+- **Affects:** UI-17 builds the ratio from the two instruments' 1-minute bars (rule 2) on their shared minutes, with both legs on the caller's plan. Searching a stock/crypto pair finds nothing, with a short message saying why.
+- **Could change:** if the client later wants stock/crypto ratios, the rule for the stock's closed hours has to be chosen first (decision needed then).
+
 ## Closed
 **F-01 · Local environment instead of AWS staging** (2026-11-13; updated 2026-11-16) · closed 2026-11-19 (M2-01)
 - **Was:** until AWS access arrived, everything ran and was tested on local stand-ins (MinIO for S3, Redis, DynamoDB Local), including the client demo on 2026-11-13.
